@@ -26,21 +26,20 @@ retry.addEventListener('click', () => {
   else location.reload();
 });
 
-// A portal can lead beyond the bundled floors when the server is offline.
-async function checkOtherMap(id) {
-  const mapFile = String(id).padStart(9, '0');
-  const path = '/assets/Map/Map/Map' + mapFile[0] + '/' + mapFile + '.img';
-  try {
-    const response = await fetch('/api/releases/' + release + path, { method: 'HEAD' });
-    if (response.ok) return;
-  } catch {
-    // The local server may have stopped while the client was running.
+// A missing field makes the native client try another field. Suspend that
+// resource load so the player can return even when both fields are unavailable.
+const fetchResource = window.fetch.bind(window);
+window.fetch = async (...args) => {
+  const response = await fetchResource(...args);
+  const path = new URL(response.url).pathname;
+  if (!response.ok && path.startsWith('/api/releases/' + release + '/assets/Map/Map/')) {
+    retry.dataset.returnHome = 'true';
+    retry.textContent = '返回骑士殿堂';
+    fail('当前模式无法载入这张地图。');
+    return new Promise(() => {});
   }
-  if (url.searchParams.get('map') !== String(id)) return;
-  retry.dataset.returnHome = 'true';
-  retry.textContent = '返回骑士殿堂';
-  fail('当前模式无法载入这张地图。');
-}
+  return response;
+};
 canvas.addEventListener('pointerdown', () => canvas.focus());
 canvas.addEventListener('contextmenu', event => event.preventDefault());
 canvas.addEventListener('wheel', event => event.preventDefault(), { passive: false });
@@ -51,7 +50,6 @@ window.addEventListener('acgame-field-entered', ({ detail }) => {
     url.searchParams.set('map', detail);
     history.replaceState(null, '', url);
     document.title = (chamberNames[detail] || 'Map ' + detail) + ' · MapleStory';
-    if (!chamberNames[detail]) checkOtherMap(detail);
   }
   fileCount = 0;
   loadingMap = true;
