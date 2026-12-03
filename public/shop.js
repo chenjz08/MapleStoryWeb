@@ -1,12 +1,12 @@
 import { createFittingRoom } from './shop-preview.js';
-import { grantShopItem, hasShopItem, readShopAppearance } from './shop-native.js';
+import { grantShopItem, hasShopItem, readShopAppearance, readShopBag } from './shop-native.js';
 
 const categories = {
   cap: '帽子', accessory: '饰品', longcoat: '套装', coat: '上衣', pants: '裤裙',
   shoes: '鞋子', glove: '手套', cape: '披风', shield: '盾牌', weapon: '武器', ring: '戒指'
 };
 const featured = [1002785, 1052014, 1102005, 1002968, 1022083, 1072189, 1042168, 1082040, 1702020];
-const pageSize = 9;
+const pageSize = 10;
 
 function readOwned(release, owned) {
   const prefix = 'maplestory-shop:' + release + ':';
@@ -24,6 +24,12 @@ const slotOf = item => item.category === 'accessory' ? Math.floor(item.id / 1000
 
 export function initShop({ getContext }) {
   const dialog = document.getElementById('cash-shop');
+  function fitShop() {
+    const scale = Math.min(1, document.documentElement.clientWidth / 800, window.innerHeight / 600);
+    dialog.style.setProperty('--shop-scale', String(scale));
+  }
+  fitShop();
+  window.addEventListener('resize', fitShop);
   const trigger = document.getElementById('shop-open');
   const canvas = document.getElementById('canvas');
   const find = id => dialog.querySelector('#' + id);
@@ -41,6 +47,7 @@ export function initShop({ getContext }) {
   let selected = null, page = 0, ownedOnly = false, buying = false;
   let openSession = 0, fittingRequest = 0, request;
   let appearance;
+  let catalog = new Map(), lockerPage = 0, bagPage = 0;
 
   function announce(text) { feedback.textContent = text; }
   function itemIcon(item) {
@@ -59,7 +66,7 @@ export function initShop({ getContext }) {
       button.type = 'button';
       button.title = '取消试穿 ' + nameOf(item);
       button.setAttribute('aria-label', button.title);
-      button.textContent = nameOf(item) + ' ×';
+      button.append(itemIcon(item));
       button.disabled = buying;
       button.onclick = () => {
         looks.delete(slotOf(item));
@@ -111,11 +118,120 @@ export function initShop({ getContext }) {
     renderPage();
   }
 
-  function renderPage() {
+  function matchingItems() {
     const query = normalize(search.value);
-    const matches = items.filter(item => (!ownedOnly || owned.has(item.id))
+    return items.filter(item => (!ownedOnly || owned.has(item.id))
       && (!category.value || item.category === category.value)
       && (!query || [item.id, item.name, item.nameZh].some(v => normalize(v).includes(query))));
+  }
+
+  // Choosing an item in the locker, bag or featured rail also reveals its card.
+  function revealItem(item) {
+    let index = matchingItems().indexOf(item);
+    if (index < 0) {
+      search.value = '';
+      category.value = '';
+      if (ownedOnly && !owned.has(item.id)) setTab(false);
+      index = matchingItems().indexOf(item);
+    }
+    page = Math.floor(Math.max(0, index) / pageSize);
+    selectItem(item);
+  }
+
+  function shortcut(item, className, title) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = className;
+    button.value = item.id;
+    button.title = title;
+    button.setAttribute('aria-label', title);
+    button.setAttribute('aria-pressed', String(item.id === selected?.id));
+    button.disabled = buying;
+    button.append(itemIcon(item));
+    button.onclick = event => {
+      const region = button.parentElement;
+      revealItem(item);
+      if (event.detail === 0) region.querySelector('button[value="' + item.id + '"]')?.focus();
+    };
+    return button;
+  }
+
+  function renderBest() {
+    const best = find('shop-best');
+    best.replaceChildren(...items.slice(0, 5).map((item, i) => {
+      const button = shortcut(item, 'shop-best-item', '商城推荐 ' + (i + 1) + ' · ' + nameOf(item) + ' · ' + item.id);
+      const name = document.createElement('span');
+      name.className = 'shop-best-name';
+      name.textContent = nameOf(item);
+      const price = document.createElement('span');
+      price.className = 'shop-best-price';
+      price.textContent = '0 点券';
+      button.append(name, price);
+      return button;
+    }));
+  }
+
+  function inventoryPages(shelf, requested, last, update) {
+    const current = Math.max(0, Math.min(requested, last));
+    for (const [suffix, step, label] of [['prev', -1, '上一页'], ['next', 1, '下一页']]) {
+      const button = find('shop-' + shelf + '-' + suffix);
+      button.hidden = last === 0;
+      button.disabled = buying || current + step < 0 || current + step > last;
+      button.title = label + '（' + (current + 1) + '/' + (last + 1) + '）';
+      button.onclick = () => { update(current + step); renderInventories(); };
+    }
+    return current;
+  }
+
+  function renderInventories() {
+    const locker = find('shop-locker');
+    const purchases = [...owned].reverse().map(id => catalog.get(id)).filter(Boolean);
+    lockerPage = inventoryPages('locker', lockerPage, Math.max(0, Math.ceil(purchases.length / 12) - 1), value => { lockerPage = value; });
+    locker.replaceChildren(...purchases.slice(lockerPage * 12, lockerPage * 12 + 12).map(item =>
+      shortcut(item, 'shop-slot', '已购时装 · ' + nameOf(item) + ' · ' + item.id)));
+
+    const bag = find('shop-bag');
+    const gear = readShopBag();
+    const lastSlot = gear.reduce((max, entry) => Math.max(max, entry.slot), 1);
+    bagPage = inventoryPages('bag', bagPage, Math.floor((lastSlot - 1) / 12), value => { bagPage = value; });
+    bag.replaceChildren();
+    for (const { id, slot } of gear) {
+      const index = slot - 1 - bagPage * 12;
+      if (index < 0 || index >= 12) continue;
+      const item = catalog.get(id);
+      const title = '装备背包第 ' + slot + ' 格 · ' + (item ? nameOf(item) + ' · ' : '') + id;
+      const cell = item ? shortcut(item, 'shop-slot', title) : otherEquipment(id, title);
+      cell.dataset.bagSlot = slot;
+      cell.style.gridColumn = String(index % 4 + 1);
+      cell.style.gridRow = String(Math.floor(index / 4) + 1);
+      bag.append(cell);
+    }
+  }
+
+  // The native EQUIP bag can also contain gear absent from the cash catalog.
+  function otherEquipment(id, title) {
+    const cell = document.createElement('span');
+    cell.className = 'shop-slot';
+    cell.tabIndex = 0;
+    cell.title = title;
+    cell.setAttribute('aria-label', title);
+    cell.textContent = String(id);
+    const type = Math.floor(id / 10000);
+    const folders = {100: 'Cap', 101: 'Accessory', 102: 'Accessory', 103: 'Accessory', 104: 'Coat',
+      105: 'Longcoat', 106: 'Pants', 107: 'Shoes', 108: 'Glove', 109: 'Shield', 110: 'Cape', 111: 'Ring'};
+    const folder = folders[type] || ((type >= 121 && type <= 159) || type === 170 ? 'Weapon' : '');
+    if (folder) {
+      const path = 'Character/' + folder + '/' + String(id).padStart(8, '0') + '.img';
+      const token = btoa(JSON.stringify({asset_path: path, canvas_path: ['info', 'icon']}))
+        .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      const image = itemIcon({icon: '/api/releases/' + release + '/scene-sprites/' + token});
+      image.onload = () => cell.replaceChildren(image);
+    }
+    return cell;
+  }
+
+  function renderPage() {
+    const matches = matchingItems();
     const pages = Math.max(1, Math.ceil(matches.length / pageSize));
     page = Math.min(Math.max(page, 0), pages - 1);
     grid.replaceChildren();
@@ -136,8 +252,11 @@ export function initShop({ getContext }) {
       title.textContent = nameOf(item);
       const price = document.createElement('span');
       price.className = 'shop-price';
-      price.textContent = owned.has(item.id) ? '已购' : '0 点券';
-      info.append(title, price);
+      price.textContent = owned.has(item.id) ? '0 点券 · 已购' : '0 点券';
+      const code = document.createElement('small');
+      code.className = 'shop-item-code';
+      code.textContent = item.id;
+      info.append(title, code, price);
       card.append(art, info);
       card.onclick = event => {
         selectItem(item);
@@ -151,6 +270,8 @@ export function initShop({ getContext }) {
     find('shop-page').textContent = (page + 1) + ' / ' + pages;
     find('shop-prev').disabled = buying || page === 0;
     find('shop-next').disabled = buying || page + 1 >= pages;
+    renderBest();
+    renderInventories();
     const inBag = selected && owned.has(selected.id) && hasShopItem(selected.id);
     const detail = find('shop-detail');
     detail.replaceChildren();
@@ -186,6 +307,9 @@ export function initShop({ getContext }) {
     try {
       const { alreadyOwned } = await grantShopItem(item.id, item.asset);
       owned.add(item.id);
+      lockerPage = 0;
+      const position = readShopBag().find(entry => entry.id === item.id);
+      if (position) bagPage = Math.floor((position.slot - 1) / 12);
       // Store each receipt independently so purchases in other tabs are preserved.
       try { localStorage.setItem('maplestory-shop:' + release + ':' + item.id, '1'); } catch { /* The current session keeps its receipt. */ }
       announce(alreadyOwned ? '角色已拥有「' + nameOf(item) + '」。' : '已将「' + nameOf(item) + '」放入装备背包。按 I 可穿戴。');
@@ -241,6 +365,7 @@ export function initShop({ getContext }) {
       if (session !== openSession) return;
       const priority = id => { const i = featured.indexOf(id); return i < 0 ? featured.length : i; };
       items = data.items.sort((a,b) => priority(a.id) - priority(b.id) || a.id-b.id);
+      catalog = new Map(items.map(item => [item.id, item]));
       category.replaceChildren(new Option('所有部位', ''));
       for (const [key, label] of Object.entries(categories)) {
         if (items.some(item => item.category === key)) category.add(new Option(label, key));
@@ -262,7 +387,8 @@ export function initShop({ getContext }) {
     release = context.release;
     owned = readOwned(release, receipts.get(release) || new Set());
     receipts.set(release, owned);
-    items = []; selected = null; looks = new Map(); fitted = new Map();
+    items = []; catalog = new Map(); lockerPage = 0; bagPage = 0;
+    selected = null; looks = new Map(); fitted = new Map();
     search.value = ''; category.value = '';
     find('shop-version').textContent = context.label;
     announce('');

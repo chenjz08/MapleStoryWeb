@@ -55,37 +55,62 @@
     </aside>
   </main>
   <dialog id="cash-shop" aria-labelledby="shop-title">
-    <header class="shop-header">
-      <div class="shop-heading"><h2 id="shop-title">时装商城</h2><span id="shop-version"></span></div>
-      <button type="button" id="shop-close" title="返回游戏（Esc）" aria-label="返回游戏"><img src="/shop-exit.png" alt=""></button>
-    </header>
-    <div class="shop-layout">
-      <aside class="shop-studio" aria-label="试衣间">
-        <h3>试衣间</h3>
+    <div id="shop-board">
+      <header class="shop-header">
+        <img class="shop-leaf" src="/shop-leaf.png" alt="">
+        <h2 id="shop-title">时装商城</h2>
+        <span id="shop-version"></span>
+        <nav class="shop-tabs" aria-label="商品目录">
+          <button type="button" id="shop-offered" aria-pressed="true">商品目录</button>
+          <button type="button" id="shop-collection" aria-pressed="false">已购时装</button>
+        </nav>
+      </header>
+      <p id="shop-feedback" role="status" aria-live="polite"></p>
+      <section aria-label="试衣间">
         <div class="shop-mirror">
           <canvas id="shop-avatar" width="150" height="140" aria-label="角色时装试穿预览"></canvas>
           <span id="shop-drawing" role="status" hidden></span>
         </div>
-        <div class="shop-outfit-heading"><h3>试穿搭配</h3><button type="button" id="shop-reset">重置</button></div>
-        <p id="shop-outfit-empty">尚未试穿新时装</p>
-        <div id="shop-outfit"></div>
-      </aside>
-      <section class="shop-catalog" aria-label="商城商品">
-        <div class="shop-nav">
-          <div class="shop-tabs"><button type="button" id="shop-offered" aria-pressed="true">商品目录</button><button type="button" id="shop-collection" aria-pressed="false">已购时装</button></div>
-          <span id="shop-total"></span>
+        <div id="shop-outfit" aria-label="试穿搭配"></div>
+        <span class="shop-sr" id="shop-outfit-empty">尚未试穿新时装</span>
+        <button type="button" id="shop-reset" title="恢复进店时的装扮" aria-label="重置试穿搭配"></button>
+        <div class="shop-identity">
+          <span id="shop-character-name" aria-label="角色 ID 未提供">—</span>
+          <span aria-label="未绑定 Nexon 账号">—</span>
         </div>
+      </section>
+      <section aria-label="Cash Inventory 已购时装">
+        <div id="shop-locker" class="shop-slots"></div>
+        <div class="shop-slot-pager shop-locker-pager">
+          <button type="button" id="shop-locker-prev" aria-label="已购时装上一页" hidden>‹</button>
+          <button type="button" id="shop-locker-next" aria-label="已购时装下一页" hidden>›</button>
+        </div>
+      </section>
+      <section aria-label="Item Inventory 装备背包">
+        <div id="shop-bag" class="shop-slots"></div>
+        <div class="shop-slot-pager shop-bag-pager">
+          <button type="button" id="shop-bag-prev" aria-label="装备背包上一页" hidden>‹</button>
+          <button type="button" id="shop-bag-next" aria-label="装备背包下一页" hidden>›</button>
+        </div>
+      </section>
+      <section aria-label="商城商品">
         <div class="shop-filters">
           <input id="shop-search" type="search" aria-label="搜索时装" placeholder="搜索名称或物品编号" autocomplete="off">
           <select id="shop-category" aria-label="筛选穿戴部位"><option value="">所有部位</option></select>
+          <span id="shop-total"></span>
         </div>
-        <div class="shop-results"><div id="shop-grid"></div>
-          <div class="shop-empty-box"><p id="shop-empty"></p><button type="button" id="shop-retry" hidden>重试</button></div>
+        <div id="shop-grid"></div>
+        <div class="shop-empty-box"><p id="shop-empty"></p><button type="button" id="shop-retry" hidden>重试</button></div>
+        <div class="shop-pager">
+          <button type="button" id="shop-prev" aria-label="商品上一页">‹</button>
+          <span id="shop-page"></span>
+          <button type="button" id="shop-next" aria-label="商品下一页">›</button>
         </div>
-        <div class="shop-pager"><button type="button" id="shop-prev" aria-label="上一页">‹</button><span id="shop-page"></span><button type="button" id="shop-next" aria-label="下一页">›</button></div>
-        <div class="shop-checkout"><div id="shop-detail"></div><button type="button" id="shop-buy" disabled>购买 · 0 点券</button></div>
-        <p id="shop-feedback" role="status" aria-live="polite"></p>
       </section>
+      <aside id="shop-best" aria-label="Best Item 推荐时装"></aside>
+      <div id="shop-detail"></div>
+      <button type="button" id="shop-buy" disabled>购买 · 0 点券</button>
+      <button type="button" id="shop-close" aria-label="退出商城并返回游戏" title="返回游戏（Esc）"></button>
     </div>
   </dialog>
 </body>

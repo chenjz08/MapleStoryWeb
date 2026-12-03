@@ -32,6 +32,15 @@ export function readShopAppearance() {
   };
 }
 
+export function readShopBag() {
+  const slots = range(word(equipBag), word(equipBag + 4));
+  const items = [];
+  for (let slot = 1; slot < slots.length; slot++) {
+    if (slots[slot]) items.push({ id: slots[slot], slot });
+  }
+  return items;
+}
+
 // Positive slots are in the EQUIP bag; negative slots are worn by the player.
 function inventorySlot(id) {
   const slot = range(word(equipBag), word(equipBag + 4)).indexOf(id, 1);
