@@ -19,6 +19,7 @@
         <select id="map-select" disabled></select>
         <button type="button" id="shop-open" disabled aria-haspopup="dialog">时装商城</button>
         <button type="button" id="theater-toggle" aria-pressed="false">剧院模式</button>
+        <button type="button" id="window-fit-toggle" aria-pressed="false" title="让完整画面等比适应浏览器窗口">适应窗口</button>
       </header>
       <div class="stage">
         <canvas id="canvas" width="800" height="600" tabindex="0" aria-label="冒险岛游戏画面，使用方向键移动">此游戏需要支持 Canvas 和 WebAssembly 的浏览器。</canvas>
@@ -64,6 +65,7 @@
           <button type="button" id="shop-offered" aria-pressed="true">商品目录</button>
           <button type="button" id="shop-collection" aria-pressed="false">已购时装</button>
         </nav>
+        <button type="button" id="shop-window-fit-toggle" aria-pressed="false" title="让完整画面等比适应浏览器窗口">适应窗口</button>
       </header>
       <p id="shop-feedback" role="status" aria-live="polite"></p>
       <section aria-label="试衣间">

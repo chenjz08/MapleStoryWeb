@@ -25,8 +25,8 @@ const slotOf = item => item.category === 'accessory' ? Math.floor(item.id / 1000
 export function initShop({ getContext }) {
   const dialog = document.getElementById('cash-shop');
   function fitShop() {
-    const scale = Math.min(1, document.documentElement.clientWidth / 800, window.innerHeight / 600);
-    dialog.style.setProperty('--shop-scale', String(scale));
+    const scale = Math.min(document.documentElement.clientWidth / 800, window.innerHeight / 600);
+    dialog.style.setProperty('--shop-window-scale', String(scale));
   }
   fitShop();
   window.addEventListener('resize', fitShop);

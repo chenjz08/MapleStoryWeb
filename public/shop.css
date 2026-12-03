@@ -1,5 +1,6 @@
 #shop-open { color: #ffdf9c; border-color: #8a7049; }
 #cash-shop {
+  --shop-scale: min(1, var(--shop-window-scale, 1));
   width: calc(800px * var(--shop-scale, 1));
   height: calc(600px * var(--shop-scale, 1));
   max-width: none;
@@ -12,6 +13,8 @@
   background: transparent;
 }
 #cash-shop::backdrop { background: #071020cc; }
+#play-shell.window-fit ~ #cash-shop { --shop-scale: var(--shop-window-scale, 1); }
+#play-shell.window-fit ~ #cash-shop::backdrop { background: #000; }
 #cash-shop [hidden] { display: none !important; }
 #shop-board {
   position: relative;
@@ -52,7 +55,7 @@
 #shop-title { margin: 0; font-size: 17px; line-height: 1; text-shadow: 1px 1px #041528; }
 #shop-version { margin-left: 3px; color: #c1ddff; font: bold 11px Tahoma, Arial, sans-serif; }
 .shop-tabs { display: flex; gap: 4px; margin-left: auto; }
-#shop-board .shop-tabs button, #shop-board #shop-retry {
+#shop-board .shop-tabs button, #shop-board #shop-retry, #shop-board #shop-window-fit-toggle {
   padding: 3px 9px; border: 1px solid #7fadd8; border-radius: 2px;
   color: #e7f4ff; background: linear-gradient(#4879aa, #275585);
   box-shadow: inset 1px 1px #6a97bf, 1px 1px #102c47;

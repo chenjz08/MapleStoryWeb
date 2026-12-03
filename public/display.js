@@ -2,6 +2,7 @@ export function initDisplay() {
   const shell = document.getElementById('play-shell');
   const canvas = document.getElementById('canvas');
   const theater = document.getElementById('theater-toggle');
+  const fitButtons = ['window-fit-toggle', 'shop-window-fit-toggle'].map(id => document.getElementById(id));
   const fullscreen = document.getElementById('fullscreen');
   const original = document.getElementById('fullscreen-original');
   const message = document.getElementById('display-status');
@@ -33,6 +34,19 @@ export function initDisplay() {
     theater.textContent = active ? '退出剧院模式' : '剧院模式';
     canvas.focus({ preventScroll: true });
   });
+
+  function setWindowFit(active) {
+    shell.classList.toggle('window-fit', active);
+    for (const button of fitButtons) {
+      button.setAttribute('aria-pressed', String(active));
+      button.textContent = active ? '退出适应' : '适应窗口';
+      button.title = active ? '恢复原布局' : '让完整画面等比适应浏览器窗口';
+    }
+    if (!document.querySelector('dialog[open]')) canvas.focus({ preventScroll: true });
+  }
+  for (const button of fitButtons) {
+    button.addEventListener('click', () => setWindowFit(!shell.classList.contains('window-fit')));
+  }
 
   function sizeExpanded() {
     if (fullMode !== 'expanded' || !document.fullscreenElement) return;
@@ -92,9 +106,14 @@ export function initDisplay() {
   });
 
   window.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && fullMode && document.fullscreenElement && !document.querySelector('dialog[open]')) {
+    if (event.key !== 'Escape' || document.querySelector('dialog[open]')) return;
+    if (fullMode && document.fullscreenElement) {
       event.stopPropagation();
       document.exitFullscreen().catch(fullscreenError);
+    } else if (shell.classList.contains('window-fit')) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      setWindowFit(false);
     }
   }, { capture: true });
 
