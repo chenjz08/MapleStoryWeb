@@ -32,10 +32,14 @@ RUNTIME = {
     'acgame_client.data': '68904d0d89e8becec81bae7b973ff0bb392ac8cd16d99f90404f6e6a0850b8c0',
 }
 MIME = {'html': 'text/html; charset=utf-8', 'css': 'text/css', 'js': 'text/javascript',
-        'wasm': 'application/wasm', 'data': 'application/octet-stream', 'json': 'application/json; charset=utf-8'}
+        'wasm': 'application/wasm', 'data': 'application/octet-stream', 'json': 'application/json; charset=utf-8',
+        'png': 'image/png'}
 UUID = r'[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}'
 MAP_ID = r'(?:0|[1-9][0-9]{0,8})'
-ASSET = re.compile(rf'/api/releases/{UUID}/(?:warp-table|(?:assets|contents)/.+)')
+ASSET = re.compile(rf'/api/releases/{UUID}/(?:warp-table|(?:assets|contents)/.+|scene-sprites/[A-Za-z0-9_=-]+)')
+SHOP_CATEGORIES = {'cap', 'coat', 'longcoat', 'pants', 'shoes', 'glove', 'cape',
+                   'accessory', 'shield', 'weapon', 'ring'}
+SHOP_NAMES = {}
 REVISION_FIELDS = ('release_id', 'region_slug', 'version_label', 'released_on', 'name',
                    'street_name', 'portal_count', 'life_count', 'is_region_baseline', 'changed_from_previous')
 BUNDLED = {}
@@ -60,7 +64,9 @@ def load_packs():
     for path in sorted(resources.glob('*.zip')):
         with zipfile.ZipFile(path) as pack:
             for name in pack.namelist():
-                if not name.endswith('/'):
+                if name == 'shop/cms-names.json':
+                    SHOP_NAMES.update(json.loads(pack.read(name)))
+                elif not name.endswith('/'):
                     PACKED['/' + name] = path
     missing = resources / 'missing.txt'
     if missing.is_file():
@@ -122,10 +128,33 @@ def cache_file(target, digest=None):
     return path
 
 
+def stored(target):
+    return target in PACKED or (CACHE / hashlib.sha256(target.encode()).hexdigest()).is_file()
+
+
+def shop_catalog(release):
+    prefix = f'/api/releases/{release}/'
+    source = cache_file(prefix + 'cash-shop')
+    items = {}
+    if source is not None:
+        for row in json.loads(source.read_bytes()).get('entries', []):
+            item_id, category, token = row['item_id'], row.get('category'), row.get('icon_token')
+            if (category not in SHOP_CATEGORIES or not token or item_id in items
+                    or not row.get('name') or not 1000000 <= item_id < 1800000):
+                continue
+            asset = f'{prefix}assets/Character/{category.capitalize()}/{item_id:08d}.img'
+            icon = prefix + 'scene-sprites/' + token
+            if OFFLINE and not (stored(asset) and stored(icon)):
+                continue
+            items[item_id] = {'id': item_id, 'name': row['name'], 'nameZh': SHOP_NAMES.get(str(item_id), ''),
+                              'category': category, 'gender': row.get('gender', 2), 'price': 0, 'icon': icon, 'asset': asset}
+    # Put bundled pieces first so the first page is immediately available.
+    return {'items': sorted(items.values(), key=lambda item: item['asset'] not in PACKED)}
+
+
 def field_available(map_id, release):
     number = str(map_id).zfill(9)
-    target = f'/api/releases/{release}/assets/Map/Map/Map{number[0]}/{number}.img'
-    return target in PACKED or (CACHE / hashlib.sha256(target.encode()).hexdigest()).is_file()
+    return stored(f'/api/releases/{release}/assets/Map/Map/Map{number[0]}/{number}.img')
 
 
 def local_metadata(map_id):
@@ -261,6 +290,10 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_response(204)
                 self.end_headers()
                 return
+            shop = re.fullmatch(rf'/shop/({UUID})/catalog\.json', path)
+            if shop:
+                self.send_json(shop_catalog(shop[1]))
+                return
             if path == '/play/mode.json':
                 self.send_json({'offline': OFFLINE})
                 return
@@ -271,7 +304,7 @@ class Handler(BaseHTTPRequestHandler):
             if history:
                 self.send_json(archive_metadata(history[1]))
                 return
-            if path == '/' or re.fullmatch(r'/[a-zA-Z0-9_-]+\.(?:html|js|css|json)', path):
+            if path == '/' or re.fullmatch(r'/[a-zA-Z0-9_-]+\.(?:html|js|css|json|png)', path):
                 file = PUBLIC / (path[1:] or 'index.html')
                 mime = MIME[file.suffix[1:]]
             elif path.startswith('/game/client/') and path.removeprefix('/game/client/') in RUNTIME:
@@ -287,7 +320,12 @@ class Handler(BaseHTTPRequestHandler):
                     self.send_error(400)
                     return
                 file = cache_file(url.path + ('?' + url.query if url.query else ''))
-                mime = 'text/plain' if path.endswith('/warp-table') else 'application/octet-stream'
+                if '/scene-sprites/' in path:
+                    mime = 'image/png'
+                elif path.endswith('/warp-table'):
+                    mime = 'text/plain'
+                else:
+                    mime = 'application/octet-stream'
             else:
                 self.send_error(404)
                 return
