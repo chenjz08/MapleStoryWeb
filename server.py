@@ -28,9 +28,10 @@ RUNTIME = {
     'acgame_client_jspi.wasm': '24d57ae5ea344428bafaef212497df751c6d939cff97cc9785c9197153ccfa38',
     'acgame_client.data': '68904d0d89e8becec81bae7b973ff0bb392ac8cd16d99f90404f6e6a0850b8c0',
 }
-STATIC = {'/': 'index.html', '/index.html': 'index.html', '/style.css': 'style.css', '/game.js': 'game.js'}
+STATIC = {'/': 'index.html', '/index.html': 'index.html', '/style.css': 'style.css', '/game.js': 'game.js',
+          '/maps.json': 'maps.json'}
 MIME = {'html': 'text/html; charset=utf-8', 'css': 'text/css', 'js': 'text/javascript',
-        'wasm': 'application/wasm', 'data': 'application/octet-stream'}
+        'wasm': 'application/wasm', 'data': 'application/octet-stream', 'json': 'application/json; charset=utf-8'}
 PACKED = {}
 MISSING = set()
 OFFLINE = False
@@ -170,7 +171,7 @@ if __name__ == '__main__':
     OFFLINE = args.offline
     load_packs()
     with ThreadingHTTPServer(('127.0.0.1', args.port), Handler) as server:
-        print(f'Knights Chamber: http://127.0.0.1:{server.server_port}', flush=True)
+        print(f'MapleStory: http://127.0.0.1:{server.server_port}', flush=True)
         try:
             server.serve_forever()
         except KeyboardInterrupt:
