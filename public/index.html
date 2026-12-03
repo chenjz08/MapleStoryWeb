@@ -6,22 +6,51 @@
   <meta name="theme-color" content="#171a17">
   <title>射手村 · MapleStory</title>
   <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/play.css">
   <script type="module" src="/game.js"></script>
 </head>
 <body>
-  <main>
-    <header class="toolbar">
-      <span class="brand" lang="en" title="MapleStory · GMS 73">MapleStory</span>
-      <label for="map-select">切换地图</label>
-      <select id="map-select" disabled></select>
-    </header>
-    <div class="stage">
-      <canvas id="canvas" width="800" height="600" tabindex="0" aria-label="冒险岛游戏画面，使用方向键移动">此游戏需要支持 Canvas 和 WebAssembly 的浏览器。</canvas>
-      <div id="notice">
-        <p id="status" role="status">正在载入 GMS 73 客户端…</p>
-        <button id="retry" type="button" hidden>重新进入</button>
+  <main id="play-shell">
+    <section class="player" aria-label="游戏">
+      <header class="toolbar">
+        <span class="brand" lang="en">MapleStory</span>
+        <label for="map-select">快捷地图</label>
+        <select id="map-select" disabled></select>
+        <button type="button" id="theater-toggle" aria-pressed="false">剧院模式</button>
+      </header>
+      <div class="stage">
+        <canvas id="canvas" width="800" height="600" tabindex="0" aria-label="冒险岛游戏画面，使用方向键移动">此游戏需要支持 Canvas 和 WebAssembly 的浏览器。</canvas>
+        <div id="notice">
+          <p id="status" role="status">正在载入客户端…</p>
+          <button id="retry" type="button" hidden>重新进入</button>
+        </div>
       </div>
-    </div>
+      <details id="client-log">
+        <summary>客户端日志</summary>
+        <pre id="log-output" tabindex="0" aria-label="客户端日志内容"></pre>
+      </details>
+    </section>
+    <aside id="play-controls" aria-label="地图与显示设置">
+      <form id="map-search-form">
+        <label for="map-search">搜索地图</label>
+        <input id="map-search" type="search" list="map-results" placeholder="地图名称或编号" autocomplete="off">
+        <datalist id="map-results"></datalist>
+        <div class="search-actions">
+          <button type="submit" disabled>载入地图</button>
+          <button type="button" id="map-random" disabled>随机地图</button>
+        </div>
+      </form>
+      <label for="map-version" title="按地区列出首次收录和发生变更的版本">地图版本</label>
+      <select id="map-version" disabled></select>
+      <p id="map-feedback" role="status"></p>
+      <dl id="map-facts"></dl>
+      <a id="map-archive-link" href="https://maplearchive.app/#maps/100000000" target="_blank" rel="noopener noreferrer">打开地图档案 ↗</a>
+      <div class="display-actions">
+        <button type="button" id="fullscreen" disabled>全屏</button>
+        <button type="button" id="fullscreen-original" title="以原始 800 × 600 分辨率渲染，再等比放大" disabled>原始画面全屏</button>
+      </div>
+      <p id="display-status" role="status" hidden></p>
+    </aside>
   </main>
 </body>
 </html>
