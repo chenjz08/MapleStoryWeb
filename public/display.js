@@ -92,7 +92,7 @@ export function initDisplay() {
   });
 
   window.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && fullMode && document.fullscreenElement) {
+    if (event.key === 'Escape' && fullMode && document.fullscreenElement && !document.querySelector('dialog[open]')) {
       event.stopPropagation();
       document.exitFullscreen().catch(fullscreenError);
     }

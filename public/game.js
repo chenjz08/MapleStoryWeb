@@ -23,8 +23,20 @@ let nativeReady = false;
 let settleTimer;
 let needsBoot = true;
 let navigation = 0;
+let shopReady = false;
+let shop;
+import('./shop.js').then(({ initShop }) => {
+  shop = initShop({ getContext: () => ({
+    ready: shopReady && !failed,
+    release: revision?.release_id,
+    label: revision ? revision.region_slug.toUpperCase() + ' ' + revision.version_label : ''
+  }) });
+  shop.setReady(shopReady);
+}).catch(error => display.printErr('无法载入时装商城', error.message));
 
 function loading(message) {
+  shopReady = false;
+  shop?.setReady(false);
   status.textContent = message;
   notice.hidden = false;
   select.disabled = true;
@@ -38,6 +50,8 @@ function enableControls() {
 
 function fail(message, returnHome = false) {
   failed = true;
+  shopReady = false;
+  shop?.setReady(false);
   notice.hidden = false;
   status.textContent = message;
   retry.hidden = false;
@@ -194,6 +208,8 @@ function finishWhenLoaded() {
     fieldLoading = false;
     display.fitCanvas();
     notice.hidden = true;
+    shopReady = true;
+    shop?.setReady(true);
     enableControls();
     canvas.focus({ preventScroll: true });
     display.print('地图已就绪', current);
