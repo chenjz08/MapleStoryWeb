@@ -4,6 +4,13 @@
 
 ![射手村实机画面，可在游戏上方切换地图](docs/henesys.png)
 
+## 参考网站
+
+本项目使用 [MapleStory Archive](https://maplearchive.app/) 归档的客户端与地图素材。地图搜索、历史版本切换和全屏模式参考了原站的 Play 页面。
+
+- [骑士殿堂二层 · GMS 73](https://maplearchive.app/?map=130000110&release=798b9729-694f-45fa-9867-b2ebd736c83d#play) 是本项目最初参考的可玩场景。
+- [射手村 · GMS 73](https://maplearchive.app/?map=100000000&release=798b9729-694f-45fa-9867-b2ebd736c83d#play) 对应本项目的默认地图。
+
 ## 开始游戏
 
 需要 Python 3.9 或更高版本，以及支持 WebAssembly、WebGL 和键盘输入的桌面浏览器。
@@ -57,4 +64,4 @@ python3 server.py
 
 `resources/` 包含 JSPI、Asyncify 两种客户端构建以及地图、美术、角色、NPC、怪物和声音等素材。本地服务优先读取随项目提供的资源，联网模式会补取归档站同一版本的其他素材。缓存位于 `.cache/`。离线目录列出内置地图，以及本机曾成功进入并保留缓存的地图版本；新操作需要的额外素材须在联网时先加载。
 
-客户端构建号为 `043606d39b4f72de`，默认素材版本为 GMS 73（`798b9729-694f-45fa-9867-b2ebd736c83d`）。[MapleStory Archive 射手村原始场景](https://maplearchive.app/?map=100000000&release=798b9729-694f-45fa-9867-b2ebd736c83d#play)
+客户端构建号为 `043606d39b4f72de`，默认素材版本为 GMS 73（`798b9729-694f-45fa-9867-b2ebd736c83d`）。
