@@ -1,31 +1,62 @@
 * { box-sizing: border-box; }
+:root { color-scheme: dark; --toolbar-height: 48px; }
 body {
   margin: 0;
   min-height: 100vh;
   min-height: 100dvh;
   display: grid;
   place-items: center;
-  background: #171816;
-  color: #fff8e5;
+  background: #171a17;
+  color: #f7f0df;
   font: 14px/1.5 system-ui, sans-serif;
 }
 main {
-  position: relative;
-  width: min(800px, 100vw, calc(100dvh * 4 / 3));
-  aspect-ratio: 4 / 3;
-  background: #10110f;
+  width: min(100vw, calc((100vh - var(--toolbar-height)) * 4 / 3));
+  width: min(100vw, calc((100dvh - var(--toolbar-height)) * 4 / 3));
 }
+.toolbar {
+  height: var(--toolbar-height);
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  background: #242821;
+  padding: 0 12px;
+  border-bottom: 1px solid #454b3d;
+}
+.brand {
+  margin-right: auto;
+  font-size: 17px;
+  font-weight: 750;
+  letter-spacing: -.055em;
+  color: #ffe2aa;
+}
+.toolbar label { color: #d1d1c4; font-size: 13px; white-space: nowrap; }
+select, button {
+  border: 1px solid #646b56;
+  border-radius: 5px;
+  background: #33392e;
+  color: #fff9ec;
+  font: inherit;
+  cursor: pointer;
+}
+select { min-width: 0; width: min(42%, 215px); padding: 4px 7px; }
+select:disabled { opacity: .7; cursor: wait; }
+select:focus-visible, button:focus-visible { outline: 2px solid #ffd68d; outline-offset: 2px; }
+.stage { position: relative; aspect-ratio: 4 / 3; overflow: hidden; background: #10110f; }
 canvas {
   display: block;
-  width: 100% !important;
-  height: 100% !important;
+  width: auto !important;
+  height: auto !important;
   outline: none;
   image-rendering: pixelated;
 }
+canvas.fit { width: 100% !important; height: 100% !important; }
 #notice {
   position: absolute;
   left: 50%;
   top: 50%;
+  width: max-content;
+  max-width: 90%;
   transform: translate(-50%, -50%);
   padding: 10px 16px;
   text-align: center;
@@ -34,4 +65,8 @@ canvas {
   background: #20211ef2;
 }
 #status { margin: 0; }
-button { margin-top: 8px; cursor: pointer; }
+button { margin-top: 8px; padding: 3px 12px; }
+@media (max-width: 400px), (max-height: 420px) {
+  :root { --toolbar-height: 40px; }
+  .toolbar { padding-inline: 8px; gap: 6px; }
+}
