@@ -3,10 +3,14 @@
 import argparse
 import gzip
 import hashlib
+import io
+import json
 import os
+import re
 import shutil
 import tempfile
 import threading
+import time
 import zipfile
 from http.client import HTTPException
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -19,7 +23,6 @@ ROOT = Path(__file__).resolve().parent
 PUBLIC = ROOT / 'public'
 CACHE = ROOT / '.cache'
 ARCHIVE = 'https://maplearchive.app'
-RELEASE = '798b9729-694f-45fa-9867-b2ebd736c83d'
 BUILD = '043606d39b4f72de'
 RUNTIME = {
     'acgame_client.js': '0e4d414d74df3b3c170199171cc4dad25077d775d7eac84436b48b355115a12b',
@@ -28,10 +31,14 @@ RUNTIME = {
     'acgame_client_jspi.wasm': '24d57ae5ea344428bafaef212497df751c6d939cff97cc9785c9197153ccfa38',
     'acgame_client.data': '68904d0d89e8becec81bae7b973ff0bb392ac8cd16d99f90404f6e6a0850b8c0',
 }
-STATIC = {'/': 'index.html', '/index.html': 'index.html', '/style.css': 'style.css', '/game.js': 'game.js',
-          '/maps.json': 'maps.json'}
 MIME = {'html': 'text/html; charset=utf-8', 'css': 'text/css', 'js': 'text/javascript',
         'wasm': 'application/wasm', 'data': 'application/octet-stream', 'json': 'application/json; charset=utf-8'}
+UUID = r'[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}'
+MAP_ID = r'(?:0|[1-9][0-9]{0,8})'
+ASSET = re.compile(rf'/api/releases/{UUID}/(?:warp-table|(?:assets|contents)/.+)')
+REVISION_FIELDS = ('release_id', 'region_slug', 'version_label', 'released_on', 'name',
+                   'street_name', 'portal_count', 'life_count', 'is_region_baseline', 'changed_from_previous')
+BUNDLED = {}
 PACKED = {}
 MISSING = set()
 OFFLINE = False
@@ -49,6 +56,7 @@ UPSTREAM = build_opener(NoRedirect())
 
 def load_packs():
     resources = ROOT / 'resources'
+    BUNDLED.update(json.loads((resources / 'play-maps.json').read_bytes()))
     for path in sorted(resources.glob('*.zip')):
         with zipfile.ZipFile(path) as pack:
             for name in pack.namelist():
@@ -114,7 +122,134 @@ def cache_file(target, digest=None):
     return path
 
 
+def field_available(map_id, release):
+    number = str(map_id).zfill(9)
+    target = f'/api/releases/{release}/assets/Map/Map/Map{number[0]}/{number}.img'
+    return target in PACKED or (CACHE / hashlib.sha256(target.encode()).hexdigest()).is_file()
+
+
+def local_metadata(map_id):
+    visited = CACHE / 'play' / 'visited'
+    if map_id is None:
+        ids = list(BUNDLED)
+        if visited.is_dir():
+            ids.extend(p.name for p in visited.iterdir() if p.is_dir() and p.name not in BUNDLED)
+        maps = []
+        for key in ids:
+            history = local_metadata(key)
+            if history:
+                revision = history['branches'][0]['revisions'][0]
+                maps.append({'map_id': int(key), 'display_name': revision['name'],
+                             'street_name': revision['street_name'], 'regional_names': []})
+        return maps
+
+    revisions = list(BUNDLED.get(map_id, []))
+    for marker in sorted((visited / map_id).glob('*.json')):
+        revisions.append(json.loads(marker.read_bytes()))
+    branches = {}
+    for revision in revisions:
+        if field_available(map_id, revision['release_id']):
+            branches.setdefault(revision['region_slug'], []).append(revision)
+    if not branches:
+        return None
+    rows = [{'region_slug': region, 'revisions': sorted(versions, key=lambda r: r['released_on'] or '')}
+            for region, versions in branches.items()]
+    return {'map_id': int(map_id), 'display_name': rows[0]['revisions'][0]['name'], 'branches': rows}
+
+
+def compact_metadata(data, map_id):
+    if map_id is None:
+        return [{k: row[k] for k in ('map_id', 'display_name', 'street_name', 'regional_names')}
+                for row in data]
+    branches = []
+    for branch in data['branches']:
+        revisions = [{key: row[key] for key in REVISION_FIELDS} for row in branch['revisions']]
+        branches.append({'region_slug': branch['region_slug'], 'revisions': revisions})
+    return {'map_id': data['map_id'], 'display_name': data['display_name'], 'branches': branches}
+
+
+def archive_metadata(map_id=None):
+    if OFFLINE:
+        return local_metadata(map_id)
+    url = '/api/maps/' + map_id if map_id is not None else '/api/maps?lang=en'
+    path = CACHE / 'play' / ((map_id or 'catalog') + '.json')
+    with LOCKS[hash(url) % len(LOCKS)]:
+        cached = json.loads(path.read_bytes()) if path.is_file() else None
+        if cached is not None and time.time() - path.stat().st_mtime < 3600:
+            return cached
+        request = Request(ARCHIVE + url, headers={'User-Agent': 'MapleStoryWeb/1.0', 'Accept-Encoding': 'gzip'})
+        try:
+            with UPSTREAM.open(request, timeout=15) as response:
+                body = response.read()
+                if response.headers.get('Content-Encoding') == 'gzip':
+                    body = gzip.decompress(body)
+                data = compact_metadata(json.loads(body), map_id)
+        except (OSError, HTTPException, ValueError, EOFError) as error:
+            if isinstance(error, HTTPError):
+                error.close()
+            if cached is not None:
+                return cached
+            local = local_metadata(map_id)
+            if local or isinstance(error, HTTPError) and error.code == 404:
+                return local
+            raise
+        path.parent.mkdir(parents=True, exist_ok=True)
+        store_stream(path, io.BytesIO(json_bytes(data)))
+        return data
+
+
+def remember_field(map_id, release):
+    if OFFLINE or any(r['release_id'] == release for r in BUNDLED.get(map_id, [])):
+        return True
+    if not field_available(map_id, release):
+        return False
+    marker = CACHE / 'play' / 'visited' / map_id / (release + '.json')
+    if marker.is_file():
+        return True
+    history = archive_metadata(map_id)
+    if history:
+        for branch in history['branches']:
+            for revision in branch['revisions']:
+                if revision['release_id'] == release:
+                    marker.parent.mkdir(parents=True, exist_ok=True)
+                    store_stream(marker, io.BytesIO(json_bytes(revision)))
+                    return True
+    return False
+
+
+def json_bytes(data):
+    return json.dumps(data, ensure_ascii=False, separators=(',', ':')).encode('utf-8')
+
+
 class Handler(BaseHTTPRequestHandler):
+    def send_json(self, data):
+        if data is None:
+            self.send_error(404)
+            return
+        payload = json_bytes(data)
+        self.send_response(200)
+        self.send_header('Content-Type', MIME['json'])
+        self.send_header('Content-Length', str(len(payload)))
+        self.send_header('Cache-Control', 'no-store')
+        self.end_headers()
+        if self.command != 'HEAD':
+            self.wfile.write(payload)
+
+    def do_POST(self):
+        match = re.fullmatch(rf'/play/visited/({MAP_ID})/({UUID})', self.path)
+        if not match:
+            self.send_error(404)
+            return
+        try:
+            if not remember_field(*match.groups()):
+                self.send_error(404)
+                return
+            self.send_response(204)
+            self.end_headers()
+        except (OSError, HTTPException, ValueError, EOFError) as error:
+            self.log_error('Could not record visited field: %s', error)
+            self.send_error(502)
+
     def do_HEAD(self):
         self.do_GET()
 
@@ -126,8 +261,18 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_response(204)
                 self.end_headers()
                 return
-            if path in STATIC:
-                file = PUBLIC / STATIC[path]
+            if path == '/play/mode.json':
+                self.send_json({'offline': OFFLINE})
+                return
+            if path == '/play/catalog.json':
+                self.send_json(archive_metadata())
+                return
+            history = re.fullmatch(rf'/play/maps/({MAP_ID})\.json', path)
+            if history:
+                self.send_json(archive_metadata(history[1]))
+                return
+            if path == '/' or re.fullmatch(r'/[a-zA-Z0-9_-]+\.(?:html|js|css|json)', path):
+                file = PUBLIC / (path[1:] or 'index.html')
                 mime = MIME[file.suffix[1:]]
             elif path.startswith('/game/client/') and path.removeprefix('/game/client/') in RUNTIME:
                 if url.query not in ('', 'build=' + BUILD):
@@ -136,7 +281,7 @@ class Handler(BaseHTTPRequestHandler):
                 name = path.removeprefix('/game/client/')
                 file = cache_file(path + '?build=' + BUILD, RUNTIME[name])
                 mime = MIME[name.split('.')[-1]]
-            elif path.startswith('/api/releases/' + RELEASE + '/') and not url.scheme and not url.netloc:
+            elif ASSET.fullmatch(path) and not url.scheme and not url.netloc:
                 decoded = unquote(path)
                 if any(part in ('.', '..') for part in decoded.split('/')) or '\\' in decoded:
                     self.send_error(400)
