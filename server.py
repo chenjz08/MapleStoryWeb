@@ -33,7 +33,7 @@ RUNTIME = {
 }
 MIME = {'html': 'text/html; charset=utf-8', 'css': 'text/css', 'js': 'text/javascript',
         'wasm': 'application/wasm', 'data': 'application/octet-stream', 'json': 'application/json; charset=utf-8',
-        'png': 'image/png'}
+        'png': 'image/png', 'ico': 'image/x-icon'}
 UUID = r'[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}'
 MAP_ID = r'(?:0|[1-9][0-9]{0,8})'
 ASSET = re.compile(rf'/api/releases/{UUID}/(?:warp-table|(?:assets|contents)/.+|scene-sprites/[A-Za-z0-9_=-]+)')
@@ -286,10 +286,6 @@ class Handler(BaseHTTPRequestHandler):
         try:
             url = urlsplit(self.path)
             path = url.path
-            if path == '/favicon.ico':
-                self.send_response(204)
-                self.end_headers()
-                return
             shop = re.fullmatch(rf'/shop/({UUID})/catalog\.json', path)
             if shop:
                 self.send_json(shop_catalog(shop[1]))
@@ -304,7 +300,7 @@ class Handler(BaseHTTPRequestHandler):
             if history:
                 self.send_json(archive_metadata(history[1]))
                 return
-            if path == '/' or re.fullmatch(r'/[a-zA-Z0-9_-]+\.(?:html|js|css|json|png)', path):
+            if path in ('/', '/favicon.ico') or re.fullmatch(r'/[a-zA-Z0-9_-]+\.(?:html|js|css|json|png)', path):
                 file = PUBLIC / (path[1:] or 'index.html')
                 mime = MIME[file.suffix[1:]]
             elif path.startswith('/game/client/') and path.removeprefix('/game/client/') in RUNTIME:
