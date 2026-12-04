@@ -50,5 +50,7 @@
   {"id": 110000000, "name": "黄金海滩", "english": "Florina Beach", "group": "黄金海滩"},
   {"id": 110010000, "name": "海边瓜棚", "english": "A Look-Out Shed Around the Beach", "group": "黄金海滩"},
   {"id": 130000100, "name": "骑士殿堂", "english": "Knights Chamber", "group": "骑士殿堂"},
-  {"id": 130000110, "name": "骑士殿堂二层", "english": "Knights Chamber 2nd Floor", "group": "骑士殿堂"}
+  {"id": 130000110, "name": "骑士殿堂二层", "english": "Knights Chamber 2nd Floor", "group": "骑士殿堂"},
+  {"id": 240000000, "name": "神木村", "english": "Leafre", "group": "神木村", "release": "a1ae33b2-14f6-409f-be93-896ebb368774"},
+  {"id": 270000000, "name": "三个门", "english": "Three Doors", "group": "时间神殿", "release": "a1ae33b2-14f6-409f-be93-896ebb368774"}
 ]

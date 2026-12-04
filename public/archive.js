@@ -91,8 +91,8 @@ export function initArchive({ catalog, onTravel }) {
     return histories.get(id);
   }
 
-  async function resolve(id, preferredRelease = bundledRelease.release_id, strict = false) {
-    if (local.has(id) && preferredRelease === bundledRelease.release_id) return bundledRelease;
+  async function resolve(id, preferredRelease = local.get(id)?.release || bundledRelease.release_id, strict = false) {
+    if (local.has(id) && !local.get(id).release && preferredRelease === bundledRelease.release_id) return bundledRelease;
     const branches = await history(id);
     const revisions = branches.flatMap(branch => branch.revisions);
     const exact = revisions.find(revision => revision.release_id === preferredRelease);

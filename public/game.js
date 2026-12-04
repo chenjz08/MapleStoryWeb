@@ -138,7 +138,7 @@ async function travel(id, preferred, strict = false) {
 select.addEventListener('change', async () => {
   const target = Number(select.value);
   try {
-    await travel(target, revision?.release_id || defaultRelease);
+    await travel(target, select.selectedOptions[0]?.dataset.release || revision?.release_id || defaultRelease);
   } catch (error) {
     if (current !== undefined) select.value = String(current);
     document.getElementById('map-feedback').textContent = error.message;
@@ -266,7 +266,9 @@ async function start() {
       groups.set(map.group, group);
       select.add(group);
     }
-    groups.get(map.group).append(new Option(map.name, map.id));
+    const option = new Option(map.name, map.id);
+    if (map.release) option.dataset.release = map.release;
+    groups.get(map.group).append(option);
   }
   archive = initArchive({ catalog, onTravel: travel });
   archive.setBusy(true);
