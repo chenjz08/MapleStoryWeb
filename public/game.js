@@ -2,8 +2,8 @@ import { initArchive } from './archive.js';
 import { initDisplay } from './display.js';
 
 const build = '043606d39b4f72de';
-const home = 100000000;
-const defaultRelease = '798b9729-694f-45fa-9867-b2ebd736c83d';
+const home = 101000000;
+const defaultRelease = 'a1ae33b2-14f6-409f-be93-896ebb368774';
 const canvas = document.getElementById('canvas');
 const select = document.getElementById('map-select');
 const notice = document.getElementById('notice');
@@ -55,7 +55,7 @@ function fail(message, returnHome = false) {
   notice.hidden = false;
   status.textContent = message;
   retry.hidden = false;
-  retry.textContent = returnHome ? '返回射手村' : '重新进入';
+  retry.textContent = returnHome ? '返回魔法密林' : '重新进入';
   retry.onclick = () => returnHome ? location.assign('/') : location.reload();
   enableControls();
   display.printErr(message);
@@ -273,6 +273,6 @@ async function start() {
   const params = new URL(location.href).searchParams;
   const raw = params.get('map');
   const id = raw !== null && /^\d{1,9}$/.test(raw) ? Number(raw) : home;
-  await travel(id, params.get('release') || defaultRelease, !!params.get('release'));
+  await travel(id, params.get('release') || (id === home ? defaultRelease : undefined), !!params.get('release'));
 }
 start().catch(error => fail(error.message || '无法读取地图目录。', true));
