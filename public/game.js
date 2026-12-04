@@ -259,6 +259,12 @@ async function start() {
   if (!response.ok) throw new Error('无法读取本地地图目录。');
   const catalog = await response.json();
   const groups = new Map();
+  const seenNames = new Set();
+  const repeatedNames = new Set();
+  for (const { name } of catalog) {
+    if (seenNames.has(name)) repeatedNames.add(name);
+    seenNames.add(name);
+  }
   for (const map of catalog) {
     if (!groups.has(map.group)) {
       const group = document.createElement('optgroup');
@@ -266,7 +272,8 @@ async function start() {
       groups.set(map.group, group);
       select.add(group);
     }
-    const option = new Option(map.name, map.id);
+    const label = repeatedNames.has(map.name) ? map.name + ' · ' + map.id : map.name;
+    const option = new Option(label, map.id);
     if (map.release) option.dataset.release = map.release;
     groups.get(map.group).append(option);
   }
