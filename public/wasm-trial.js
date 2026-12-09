@@ -1,5 +1,3 @@
-const canvas = document.querySelector("#trial");
-const status = document.querySelector("#trial-status");
 const frameTime = 1000 / 60;
 
 function drawScene(ctx, solids) {
@@ -7,7 +5,7 @@ function drawScene(ctx, solids) {
   sky.addColorStop(0, "#284c55");
   sky.addColorStop(1, "#6e9285");
   ctx.fillStyle = sky;
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
 
   ctx.fillStyle = "#f4d59b";
   ctx.beginPath();
@@ -44,13 +42,7 @@ function drawPlayer(ctx, x, y, width, height) {
   ctx.fillRect(x + width - 9, y + 8, 2, 3);
 }
 
-async function start() {
-  // URL fragments are only available in the browser.
-  if (location.pathname === "/" && location.hash === "#cash-shop") {
-    location.replace("/legacy.html" + location.search + location.hash);
-    return;
-  }
-
+export async function startTrial(canvas) {
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Canvas 2D unavailable");
   const response = await fetch("/wasm-trial.wasm");
@@ -100,12 +92,6 @@ async function start() {
     requestAnimationFrame(frame);
   }
 
-  status.hidden = true;
   if (document.activeElement === document.body) canvas.focus();
   requestAnimationFrame(frame);
 }
-
-start().catch(error => {
-  status.textContent = "试玩加载失败，请刷新页面重试。";
-  console.error(error);
-});

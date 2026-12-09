@@ -4,18 +4,16 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#171a17">
-  <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
-  <title>魔法密林 · MapleStory</title>
+  <link rel="icon" href="data:," sizes="16x16 32x32 48x48">
+  <title>棱石谷 · MapleStoryWeb</title>
   <link rel="stylesheet" href="/style.css">
   <link rel="stylesheet" href="/play.css">
-  <link rel="stylesheet" href="/shop.css">
-  <script type="module" src="/game.js"></script>
 </head>
 <body>
-  <main id="play-shell">
+  <main id="play-shell" data-mode="trial">
     <section class="player" aria-label="游戏">
       <header class="toolbar">
-        <span class="brand" lang="en">MapleStory</span>
+        <span class="brand">棱石谷</span>
         <label for="map-select">快捷地图</label>
         <select id="map-select" disabled></select>
         <button type="button" id="shop-open" disabled aria-haspopup="dialog">时装商城</button>
@@ -23,9 +21,9 @@
         <button type="button" id="window-fit-toggle" aria-pressed="false" title="让完整画面等比适应浏览器窗口">适应窗口</button>
       </header>
       <div class="stage">
-        <canvas id="canvas" width="800" height="600" tabindex="0" aria-label="冒险岛游戏画面，使用方向键移动">此游戏需要支持 Canvas 和 WebAssembly 的浏览器。</canvas>
+        <canvas id="canvas" width="800" height="420" tabindex="0" aria-label="棱石谷试玩画面" aria-describedby="trial-controls">此游戏需要支持 Canvas 和 WebAssembly 的浏览器。</canvas>
         <div id="notice">
-          <p id="status" role="status">正在载入客户端…</p>
+          <p id="status" role="status">正在加载试玩…</p>
           <button id="retry" type="button" hidden>重新进入</button>
         </div>
       </div>
@@ -34,8 +32,9 @@
         <pre id="log-output" tabindex="0" aria-label="客户端日志内容"></pre>
       </details>
     </section>
-    <aside id="play-controls" aria-label="地图与显示设置">
-      <a id="wasm-trial-link" href="/">原创 WASM 试玩</a>
+    <aside id="play-controls" aria-label="游戏入口与控制">
+      <a id="mode-link" href="/legacy.html">进入原客户端</a>
+      <p id="trial-controls"><kbd>←</kbd> <kbd>→</kbd> 或 <kbd>A</kbd> <kbd>D</kbd> 移动 · <kbd>空格</kbd> 跳跃</p>
       <form id="map-search-form">
         <label for="map-search">搜索地图</label>
         <input id="map-search" type="search" list="map-results" placeholder="地图名称或编号" autocomplete="off">
@@ -57,6 +56,8 @@
       <p id="display-status" role="status" hidden></p>
     </aside>
   </main>
+  <template id="shop-template">
+  <link rel="stylesheet" href="/shop.css">
   <dialog id="cash-shop" aria-labelledby="shop-title">
     <div id="shop-board">
       <header class="shop-header">
@@ -117,5 +118,41 @@
       <button type="button" id="shop-close" aria-label="退出商城并返回游戏" title="返回游戏（Esc）"></button>
     </div>
   </dialog>
+  </template>
+  <script type="module">
+    const canvas = document.querySelector('#canvas');
+    const status = document.querySelector('#status');
+    const params = new URLSearchParams(location.search);
+    const legacy = location.pathname !== '/' || location.hash === '#cash-shop'
+      || ['map', 'release', 'client'].some(key => params.has(key));
+
+    if (legacy) {
+      document.querySelector('#play-shell').dataset.mode = 'legacy';
+      document.title = '魔法密林 · MapleStory';
+      document.querySelector('link[rel="icon"]').href = '/favicon.ico';
+      const brand = document.querySelector('.brand');
+      brand.lang = 'en';
+      brand.textContent = 'MapleStory';
+      const link = document.querySelector('#mode-link');
+      link.href = '/';
+      link.textContent = '原创 WASM 试玩';
+      canvas.height = 600;
+      canvas.setAttribute('aria-label', '冒险岛游戏画面，使用方向键移动');
+      canvas.removeAttribute('aria-describedby');
+      status.textContent = '正在载入客户端…';
+      const shop = document.querySelector('#shop-template');
+      shop.replaceWith(shop.content);
+      await import('/game.js');
+    } else {
+      try {
+        const { startTrial } = await import('/wasm-trial.js');
+        await startTrial(canvas);
+        document.querySelector('#notice').hidden = true;
+      } catch (error) {
+        status.textContent = '试玩加载失败，请刷新页面重试。';
+        console.error(error);
+      }
+    }
+  </script>
 </body>
 </html>

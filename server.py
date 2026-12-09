@@ -16,7 +16,7 @@ from http.client import HTTPException
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.error import HTTPError
-from urllib.parse import parse_qs, unquote, urlsplit
+from urllib.parse import unquote, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 ROOT = Path(__file__).resolve().parent
@@ -286,10 +286,7 @@ class Handler(BaseHTTPRequestHandler):
         try:
             url = urlsplit(self.path)
             path = url.path
-            if path == '/':
-                params = parse_qs(url.query, keep_blank_values=True)
-                path = '/index.html' if {'map', 'release', 'client'} & params.keys() else '/wasm-trial.html'
-            elif path == '/legacy.html':
+            if path in ('/', '/legacy.html'):
                 path = '/index.html'
             shop = re.fullmatch(rf'/shop/({UUID})/catalog\.json', path)
             if shop:
