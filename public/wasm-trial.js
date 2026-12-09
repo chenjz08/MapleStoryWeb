@@ -45,6 +45,12 @@ function drawPlayer(ctx, x, y, width, height) {
 }
 
 async function start() {
+  // URL fragments are only available in the browser.
+  if (location.pathname === "/" && location.hash === "#cash-shop") {
+    location.replace("/legacy.html" + location.search + location.hash);
+    return;
+  }
+
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Canvas 2D unavailable");
   const response = await fetch("/wasm-trial.wasm");

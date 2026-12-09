@@ -16,7 +16,7 @@ from http.client import HTTPException
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.error import HTTPError
-from urllib.parse import unquote, urlsplit
+from urllib.parse import parse_qs, unquote, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 ROOT = Path(__file__).resolve().parent
@@ -286,6 +286,11 @@ class Handler(BaseHTTPRequestHandler):
         try:
             url = urlsplit(self.path)
             path = url.path
+            if path == '/':
+                params = parse_qs(url.query, keep_blank_values=True)
+                path = '/index.html' if {'map', 'release', 'client'} & params.keys() else '/wasm-trial.html'
+            elif path == '/legacy.html':
+                path = '/index.html'
             shop = re.fullmatch(rf'/shop/({UUID})/catalog\.json', path)
             if shop:
                 self.send_json(shop_catalog(shop[1]))
@@ -300,8 +305,8 @@ class Handler(BaseHTTPRequestHandler):
             if history:
                 self.send_json(archive_metadata(history[1]))
                 return
-            if path in ('/', '/favicon.ico', '/wasm-trial.wasm') or re.fullmatch(r'/[a-zA-Z0-9_-]+\.(?:html|js|css|json|png)', path):
-                file = PUBLIC / (path[1:] or 'index.html')
+            if path in ('/favicon.ico', '/wasm-trial.wasm') or re.fullmatch(r'/[a-zA-Z0-9_-]+\.(?:html|js|css|json|png)', path):
+                file = PUBLIC / path[1:]
                 mime = MIME[file.suffix[1:]]
             elif path.startswith('/game/client/') and path.removeprefix('/game/client/') in RUNTIME:
                 if url.query not in ('', 'build=' + BUILD):
