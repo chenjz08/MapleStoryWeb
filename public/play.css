@@ -67,6 +67,17 @@ body { align-items: start; }
 #play-controls dt { color: var(--muted); font-size: 12px; }
 #play-controls dd { margin: 0; overflow-wrap: anywhere; }
 #play-controls a { color: var(--accent); text-underline-offset: 3px; }
+#play-controls #wasm-trial-link {
+  display: block;
+  width: fit-content;
+  margin-bottom: 16px;
+  padding: 5px 10px;
+  border: 1px solid #8d794e;
+  border-radius: 5px;
+  font-weight: 650;
+}
+#wasm-trial-link:hover { background: #383e31; }
+#wasm-trial-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .display-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-block: 12px; }
 .display-actions button { margin: 0; }
 #play-controls [role="status"] { font-size: 13px; color: var(--accent); }

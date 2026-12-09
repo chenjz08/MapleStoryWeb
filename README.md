@@ -25,6 +25,18 @@ python3 server.py
 
 若要完全离线运行，使用 `python3 server.py --offline`。首次离线启动即可在[射手村 GMS 73](http://127.0.0.1:8000/?map=100000000&release=798b9729-694f-45fa-9867-b2ebd736c83d) 和 [GMS 62](http://127.0.0.1:8000/?map=100000000&release=cb839b58-1430-468d-8fc3-b6d72a5b0f7d) 之间切换。
 
+## 棱石谷 · 原创 WASM 试玩
+
+运行 `python3 server.py --offline`，点击首页地图控制区的「原创 WASM 试玩」，或直接打开[棱石谷](http://127.0.0.1:8000/wasm-trial.html)。使用方向键 ←/→ 或 A/D 移动，按空格跳跃。试玩页只加载自己的脚本和 WASM，场景与角色均由 Canvas 用几何图形绘制。
+
+项目已附带可直接运行的 WASM。修改物理源码 `wasm-trial.rs` 后，用 Rust 工具链重新构建（已验证 Rust 1.95.0）：
+
+```sh
+rustup target add wasm32-unknown-unknown
+rustc --edition=2021 --target wasm32-unknown-unknown --crate-type cdylib \
+  -C opt-level=s -C panic=abort -C strip=symbols wasm-trial.rs -o public/wasm-trial.wasm
+```
+
 ## Play 控制项
 
 - **快捷地图**列出 234 张内置地图。**搜索地图**支持中文名、英文名及地图编号，选择建议后可按回车进入。联网时会读取归档站的完整目录，也可以用「随机地图」探索。
