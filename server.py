@@ -302,7 +302,7 @@ class Handler(BaseHTTPRequestHandler):
             if history:
                 self.send_json(archive_metadata(history[1]))
                 return
-            if path in ('/favicon.ico', '/wasm-trial.wasm') or re.fullmatch(r'/[a-zA-Z0-9_-]+\.(?:html|js|css|json|png)', path):
+            if path == '/favicon.ico' or re.fullmatch(r'/[a-zA-Z0-9_-]+\.(?:html|js|css|json|png)', path):
                 file = PUBLIC / path[1:]
                 mime = MIME[file.suffix[1:]]
             elif path.startswith('/game/client/') and path.removeprefix('/game/client/') in RUNTIME:

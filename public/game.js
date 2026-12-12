@@ -56,7 +56,7 @@ function fail(message, returnHome = false) {
   status.textContent = message;
   retry.hidden = false;
   retry.textContent = returnHome ? '返回魔法密林' : '重新进入';
-  retry.onclick = () => returnHome ? location.assign('/legacy.html') : location.reload();
+  retry.onclick = () => returnHome ? location.assign('/') : location.reload();
   enableControls();
   display.printErr(message);
 }

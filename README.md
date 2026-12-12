@@ -1,6 +1,6 @@
 # MapleStoryWeb
 
-首页在 MapleStoryWeb 的游戏框架中默认运行原创 WASM 试玩「棱石谷」。通过「进入原客户端」可从国服 73 版（CMS 73）的魔法密林出发，探索其他地图、地区和年代。原客户端内置 234 张可离线游玩的地图，射手村还提供 GMS 62 版本。
+在浏览器里从国服 73 版（CMS 73）的魔法密林出发，探索冒险岛地图，也可以选择其他地区和年代的版本。项目内置 234 张可离线游玩的地图，射手村还提供 GMS 62 版本。
 
 ![国服 73 版魔法密林实机画面](docs/ellinia-cms73.png)
 
@@ -21,21 +21,9 @@ cd MapleStoryWeb
 python3 server.py
 ```
 
-打开[棱石谷](http://127.0.0.1:8000/)，或直接进入原客户端的[魔法密林](http://127.0.0.1:8000/legacy.html)、[废弃都市](http://127.0.0.1:8000/legacy.html?map=103000000)、[射手村](http://127.0.0.1:8000/legacy.html?map=100000000)或[林中之城](http://127.0.0.1:8000/legacy.html?map=105040300)。原客户端的地址栏会同时记录地图和版本，可以收藏后返回同一场景。旧的 `/index.html` 和首页地图链接仍可打开原客户端。端口已被占用时可加 `--port 8080`。
+打开[魔法密林](http://127.0.0.1:8000/)，也可以直接进入[废弃都市](http://127.0.0.1:8000/legacy.html?map=103000000)、[射手村](http://127.0.0.1:8000/legacy.html?map=100000000)或[林中之城](http://127.0.0.1:8000/legacy.html?map=105040300)。地址栏会同时记录地图和版本，可以收藏后返回同一场景。`/legacy.html` 和 `/index.html` 的旧书签仍然可用。端口已被占用时可加 `--port 8080`。
 
 若要完全离线运行，使用 `python3 server.py --offline`。首次离线启动即可在[射手村 GMS 73](http://127.0.0.1:8000/legacy.html?map=100000000&release=798b9729-694f-45fa-9867-b2ebd736c83d) 和 [GMS 62](http://127.0.0.1:8000/legacy.html?map=100000000&release=cb839b58-1430-468d-8fc3-b6d72a5b0f7d) 之间切换。
-
-## 棱石谷 · 原创 WASM 试玩
-
-棱石谷可从首页进入，也可打开独立页面 [`/wasm-trial.html`](http://127.0.0.1:8000/wasm-trial.html)。原客户端的地图控制区提供「原创 WASM 试玩」入口。使用方向键 ←/→ 或 A/D 移动，按空格跳跃。两个试玩入口共用原创脚本和 WASM，场景与角色均由 Canvas 用几何图形绘制。
-
-项目已附带可直接运行的 WASM。修改物理源码 `wasm-trial.rs` 后，用 Rust 工具链重新构建（已验证 Rust 1.95.0）：
-
-```sh
-rustup target add wasm32-unknown-unknown
-rustc --edition=2021 --target wasm32-unknown-unknown --crate-type cdylib \
-  -C opt-level=s -C panic=abort -C strip=symbols wasm-trial.rs -o public/wasm-trial.wasm
-```
 
 ## Play 控制项
 
