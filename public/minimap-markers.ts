@@ -1,3 +1,5 @@
+import type { NativeFilesystem } from './types.js';
+
 const mapHelper = '/embedded/Map/MapHelper.img';
 
 // Original minimap dots in zlib-compressed, 32-bit BGRA canvas format.
@@ -48,5 +50,3 @@ export function installMinimapMarkers(fs?: NativeFilesystem) {
   patched.set(addition, original.length);
   fs.writeFile(mapHelper, patched);
 }
-import type { NativeFilesystem } from './types.js';
-
