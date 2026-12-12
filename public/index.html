@@ -12,82 +12,151 @@
   <script type="module" src="/game.js"></script>
 </head>
 <body>
-  <main id="play-shell">
-    <section class="player" aria-label="游戏">
-      <header class="toolbar">
-        <span class="brand" lang="en">MapleStory</span>
-        <label for="map-select">快捷地图</label>
-        <select id="map-select" disabled></select>
-        <button type="button" id="window-fit-toggle" aria-pressed="false" title="让完整画面等比适应浏览器窗口">适应窗口</button>
-      </header>
-      <div class="stage">
-        <canvas id="canvas" width="800" height="600" tabindex="0" aria-label="冒险岛游戏画面，使用方向键移动">此游戏需要支持 Canvas 和 WebAssembly 的浏览器。</canvas>
-        <div id="notice">
-          <p id="status" role="status">正在载入客户端…</p>
-          <button id="retry" type="button" hidden>重新进入</button>
+  <div id="app" v-cloak>
+    <main id="play-shell" :class="{ 'window-fit': windowFit }">
+      <section class="player" aria-label="游戏">
+        <header class="toolbar">
+          <span class="brand" lang="en">MapleStory</span>
+          <label for="map-select">快捷地图</label>
+          <select id="map-select" v-model.number="selectedMap" :disabled="!canTravel" @change="chooseMap">
+            <option v-if="unlisted" :value="unlisted.id">{{ unlisted.label }}</option>
+            <optgroup v-for="[group, maps] in groups" :key="group" :label="group">
+              <option v-for="map in maps" :key="map.id" :value="map.id">{{ map.label }}</option>
+            </optgroup>
+          </select>
+          <button type="button" id="window-fit-toggle" :aria-pressed="windowFit"
+                  :title="windowFit ? '恢复原布局' : '让完整画面等比适应浏览器窗口'" @click="toggleWindowFit">{{ windowFit ? '退出适应' : '适应窗口' }}</button>
+        </header>
+        <div class="stage">
+          <canvas id="canvas" ref="canvas" :class="{ fit: canvasFit }"
+                  @pointerdown.self="$event.currentTarget.focus()" @contextmenu.prevent @wheel.prevent @click="shop.canvasClick" width="800" height="600" tabindex="0" aria-label="冒险岛游戏画面，使用方向键移动">此游戏需要支持 Canvas 和 WebAssembly 的浏览器。</canvas>
+          <div id="notice" v-show="phase !== 'ready' || mapError">
+            <p id="status" role="status">{{ mapError || status }}</p>
+            <button v-if="phase === 'failed'" id="retry" type="button" @click="retry">{{ retryLabel }}</button>
+          </div>
         </div>
+      </section>
+    </main>
+    <dialog id="cash-shop" ref="shopDialog" aria-labelledby="shop-title" :style="{ '--shop-window-scale': shopScale }"
+            @cancel.prevent="shop.close" @keydown.stop @keyup.stop @keypress.stop>
+      <div id="shop-board">
+        <header class="shop-header">
+          <img class="shop-leaf" src="/shop-leaf.png" alt="">
+          <h2 id="shop-title">时装商城</h2>
+          <span id="shop-version">{{ shop.version }}</span>
+          <nav class="shop-tabs" aria-label="商品目录">
+            <button type="button" id="shop-offered" :aria-pressed="!shop.ownedOnly" @click="shop.setTab(false)">商品目录</button>
+            <button type="button" id="shop-collection" :aria-pressed="shop.ownedOnly" @click="shop.setTab(true)">已购时装</button>
+          </nav>
+          <button type="button" id="shop-window-fit-toggle" :aria-pressed="windowFit"
+                  :title="windowFit ? '恢复原布局' : '让完整画面等比适应浏览器窗口'" @click="toggleWindowFit">{{ windowFit ? '退出适应' : '适应窗口' }}</button>
+        </header>
+        <p id="shop-feedback" role="status" aria-live="polite">{{ shop.feedback }}</p>
+        <section aria-label="试衣间">
+          <div class="shop-mirror">
+            <canvas id="shop-avatar" ref="avatar" width="150" height="140" aria-label="角色时装试穿预览"></canvas>
+            <span id="shop-drawing" role="status" v-show="shop.drawing">{{ shop.drawing }}</span>
+          </div>
+          <div id="shop-outfit" aria-label="试穿搭配">
+            <button v-for="item in shop.outfit.values()" :key="item.id" type="button"
+                    :title="'取消试穿 ' + shop.nameOf(item)" :aria-label="'取消试穿 ' + shop.nameOf(item)"
+                    :disabled="shop.buying" @click="shop.removeItem(item)">
+              <img class="shop-item-icon" :key="item.icon" :src="item.icon" alt="" @error="$event.target.hidden = true">
+            </button>
+          </div>
+          <span class="shop-sr" id="shop-outfit-empty" v-show="!shop.outfit.size">尚未试穿新时装</span>
+          <button type="button" id="shop-reset" :disabled="shop.buying || !shop.outfit.size" @click="shop.clearOutfit" title="恢复进店时的装扮" aria-label="重置试穿搭配"></button>
+          <div class="shop-identity">
+            <span id="shop-character-name" aria-label="角色 ID 未提供">—</span>
+            <span aria-label="未绑定 Nexon 账号">—</span>
+          </div>
+        </section>
+        <section aria-label="Cash Inventory 已购时装">
+          <div id="shop-locker" class="shop-slots">
+            <button v-for="item in shop.lockerItems" :key="item.id" class="shop-slot" type="button"
+                    :title="'已购时装 · ' + shop.nameOf(item) + ' · ' + item.id"
+                    :aria-pressed="item.id === shop.selected?.id"
+                    :disabled="shop.buying" @click="shop.revealItem(item)">
+              <img class="shop-item-icon" :key="item.icon" :src="item.icon" alt="">
+            </button>
+          </div>
+          <div class="shop-slot-pager shop-locker-pager">
+            <button type="button" id="shop-locker-prev" aria-label="已购时装上一页" v-show="shop.lockerPages > 1" :disabled="shop.buying || !shop.lockerPage" @click="shop.lockerPage--">‹</button>
+            <button type="button" id="shop-locker-next" aria-label="已购时装下一页" v-show="shop.lockerPages > 1" :disabled="shop.buying || shop.lockerPage + 1 >= shop.lockerPages" @click="shop.lockerPage++">›</button>
+          </div>
+        </section>
+        <section aria-label="Item Inventory 装备背包">
+          <div id="shop-bag" class="shop-slots">
+            <template v-for="entry in shop.bagItems" :key="entry.slot + ':' + entry.id">
+              <button v-if="entry.item" type="button" class="shop-slot" :data-bag-slot="entry.slot" :style="entry.style"
+                      :title="entry.title" :aria-label="entry.title" :aria-pressed="entry.id === shop.selected?.id"
+                      :disabled="shop.buying" @click="shop.revealItem(entry.item)">
+                <img class="shop-item-icon" :key="entry.icon" :src="entry.icon" alt="" @error="$event.target.hidden = true">
+              </button>
+              <span v-else class="shop-slot" :data-bag-slot="entry.slot" :style="entry.style"
+                    :title="entry.title" :aria-label="entry.title" tabindex="0">
+                <img v-if="entry.icon" class="shop-item-icon" :key="entry.icon" :src="entry.icon" alt="" hidden
+                     @load="$event.target.hidden = false; $event.target.nextElementSibling.hidden = true">
+                <span>{{ entry.id }}</span>
+              </span>
+            </template>
+          </div>
+          <div class="shop-slot-pager shop-bag-pager">
+            <button type="button" id="shop-bag-prev" aria-label="装备背包上一页" v-show="shop.bagPages > 1" :disabled="shop.buying || !shop.bagPage" @click="shop.bagPage--">‹</button>
+            <button type="button" id="shop-bag-next" aria-label="装备背包下一页" v-show="shop.bagPages > 1" :disabled="shop.buying || shop.bagPage + 1 >= shop.bagPages" @click="shop.bagPage++">›</button>
+          </div>
+        </section>
+        <section aria-label="商城商品">
+          <div class="shop-filters">
+            <input id="shop-search" v-model="shop.search" @input="shop.page = 0" type="search" aria-label="搜索时装" placeholder="搜索名称或物品编号" autocomplete="off">
+            <select id="shop-category" v-model="shop.category" @change="shop.page = 0" aria-label="筛选穿戴部位">
+              <option value="">所有部位</option>
+              <option v-for="[key, label] in shop.categoriesInStock" :key="key" :value="key">{{ label }}</option>
+            </select>
+            <span id="shop-total">{{ shop.matches.length }} 款</span>
+          </div>
+          <div id="shop-grid">
+            <button v-for="item in shop.cards" :key="item.id" class="shop-card" type="button"
+                    :data-item-id="item.id" :title="item.name + ' · ' + item.id"
+                    :aria-pressed="item.id === shop.selected?.id" :disabled="shop.buying" @click="shop.selectItem(item)">
+              <span class="shop-art"><img class="shop-item-icon" :key="item.icon" :src="item.icon" alt="" @error="$event.target.hidden = true"></span>
+              <span class="shop-card-info">
+                <strong>{{ shop.nameOf(item) }}</strong>
+                <small class="shop-item-code">{{ item.id }}</small>
+                <span class="shop-price">{{ shop.owned.has(item.id) ? '0 点券 · 已购' : '0 点券' }}</span>
+              </span>
+            </button>
+          </div>
+          <div class="shop-empty-box">
+            <p id="shop-empty" v-show="!shop.matches.length">{{ shop.emptyText }}</p>
+            <button v-show="shop.loadError" type="button" id="shop-retry" @click="shop.loadCatalog">重试</button>
+          </div>
+          <div class="shop-pager">
+            <button type="button" id="shop-prev" :disabled="shop.buying || !shop.page" @click="shop.page--" aria-label="商品上一页">‹</button>
+            <span id="shop-page">{{ shop.page + 1 }} / {{ shop.pages }}</span>
+            <button type="button" id="shop-next" :disabled="shop.buying || shop.page + 1 >= shop.pages" @click="shop.page++" aria-label="商品下一页">›</button>
+          </div>
+        </section>
+        <aside id="shop-best" aria-label="Best Item 推荐时装">
+          <button v-for="(item, index) in shop.best" :key="item.id" class="shop-best-item" type="button"
+                  :title="'商城推荐 ' + (index + 1) + ' · ' + shop.nameOf(item) + ' · ' + item.id"
+                  :aria-pressed="item.id === shop.selected?.id" :disabled="shop.buying" @click="shop.revealItem(item)">
+            <img class="shop-item-icon" :key="item.icon" :src="item.icon" alt="" @error="$event.target.hidden = true">
+            <span class="shop-best-name">{{ shop.nameOf(item) }}</span>
+            <span class="shop-best-price">0 点券</span>
+          </button>
+        </aside>
+        <div id="shop-detail">
+          <template v-if="shop.selected">
+            <strong>{{ shop.nameOf(shop.selected) }}</strong><small>{{ shop.detail }}</small>
+          </template>
+          <template v-else>选择一件时装试穿</template>
+        </div>
+        <button type="button" id="shop-buy" :disabled="shop.buying || !shop.selected || shop.inBag"
+                @click="shop.purchase">{{ shop.buyText }}</button>
+        <button type="button" id="shop-close" :disabled="shop.buying" @click="shop.close" aria-label="退出商城并返回游戏" title="返回游戏（Esc）"></button>
       </div>
-    </section>
-  </main>
-  <dialog id="cash-shop" aria-labelledby="shop-title">
-    <div id="shop-board">
-      <header class="shop-header">
-        <img class="shop-leaf" src="/shop-leaf.png" alt="">
-        <h2 id="shop-title">时装商城</h2>
-        <span id="shop-version"></span>
-        <nav class="shop-tabs" aria-label="商品目录">
-          <button type="button" id="shop-offered" aria-pressed="true">商品目录</button>
-          <button type="button" id="shop-collection" aria-pressed="false">已购时装</button>
-        </nav>
-        <button type="button" id="shop-window-fit-toggle" aria-pressed="false" title="让完整画面等比适应浏览器窗口">适应窗口</button>
-      </header>
-      <p id="shop-feedback" role="status" aria-live="polite"></p>
-      <section aria-label="试衣间">
-        <div class="shop-mirror">
-          <canvas id="shop-avatar" width="150" height="140" aria-label="角色时装试穿预览"></canvas>
-          <span id="shop-drawing" role="status" hidden></span>
-        </div>
-        <div id="shop-outfit" aria-label="试穿搭配"></div>
-        <span class="shop-sr" id="shop-outfit-empty">尚未试穿新时装</span>
-        <button type="button" id="shop-reset" title="恢复进店时的装扮" aria-label="重置试穿搭配"></button>
-        <div class="shop-identity">
-          <span id="shop-character-name" aria-label="角色 ID 未提供">—</span>
-          <span aria-label="未绑定 Nexon 账号">—</span>
-        </div>
-      </section>
-      <section aria-label="Cash Inventory 已购时装">
-        <div id="shop-locker" class="shop-slots"></div>
-        <div class="shop-slot-pager shop-locker-pager">
-          <button type="button" id="shop-locker-prev" aria-label="已购时装上一页" hidden>‹</button>
-          <button type="button" id="shop-locker-next" aria-label="已购时装下一页" hidden>›</button>
-        </div>
-      </section>
-      <section aria-label="Item Inventory 装备背包">
-        <div id="shop-bag" class="shop-slots"></div>
-        <div class="shop-slot-pager shop-bag-pager">
-          <button type="button" id="shop-bag-prev" aria-label="装备背包上一页" hidden>‹</button>
-          <button type="button" id="shop-bag-next" aria-label="装备背包下一页" hidden>›</button>
-        </div>
-      </section>
-      <section aria-label="商城商品">
-        <div class="shop-filters">
-          <input id="shop-search" type="search" aria-label="搜索时装" placeholder="搜索名称或物品编号" autocomplete="off">
-          <select id="shop-category" aria-label="筛选穿戴部位"><option value="">所有部位</option></select>
-          <span id="shop-total"></span>
-        </div>
-        <div id="shop-grid"></div>
-        <div class="shop-empty-box"><p id="shop-empty"></p><button type="button" id="shop-retry" hidden>重试</button></div>
-        <div class="shop-pager">
-          <button type="button" id="shop-prev" aria-label="商品上一页">‹</button>
-          <span id="shop-page"></span>
-          <button type="button" id="shop-next" aria-label="商品下一页">›</button>
-        </div>
-      </section>
-      <aside id="shop-best" aria-label="Best Item 推荐时装"></aside>
-      <div id="shop-detail"></div>
-      <button type="button" id="shop-buy" disabled>购买 · 0 点券</button>
-      <button type="button" id="shop-close" aria-label="退出商城并返回游戏" title="返回游戏（Esc）"></button>
-    </div>
-  </dialog>
+    </dialog>
+  </div>
 </body>
 </html>

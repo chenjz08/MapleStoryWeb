@@ -10,6 +10,8 @@ body {
   color: #f7f0df;
   font: 14px/1.5 system-ui, sans-serif;
 }
+#app { display: contents; }
+#app[v-cloak] { display: none; }
 main {
   width: min(100vw, calc((100vh - var(--toolbar-height)) * 4 / 3));
   width: min(100vw, calc((100dvh - var(--toolbar-height)) * 4 / 3));
