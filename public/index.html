@@ -37,7 +37,7 @@
         </div>
       </section>
     </main>
-    <dialog id="cash-shop" ref="shopDialog" aria-labelledby="shop-title" :style="{ '--shop-window-scale': shopScale }"
+    <dialog id="cash-shop" ref="shopDialog" aria-labelledby="shop-title" :style="{ '--shop-scale': shopScale }"
             @cancel.prevent="shop.close" @keydown.stop @keyup.stop @keypress.stop>
       <div id="shop-board">
         <header class="shop-header">
@@ -48,8 +48,6 @@
             <button type="button" id="shop-offered" :aria-pressed="!shop.ownedOnly" @click="shop.setTab(false)">商品目录</button>
             <button type="button" id="shop-collection" :aria-pressed="shop.ownedOnly" @click="shop.setTab(true)">已购时装</button>
           </nav>
-          <button type="button" id="shop-window-fit-toggle" :aria-pressed="windowFit"
-                  :title="windowFit ? '恢复原布局' : '让完整画面等比适应浏览器窗口'" @click="toggleWindowFit">{{ windowFit ? '退出适应' : '适应窗口' }}</button>
         </header>
         <p id="shop-feedback" role="status" aria-live="polite">{{ shop.feedback }}</p>
         <section aria-label="试衣间">

@@ -9,7 +9,7 @@ export function useDisplay(canvas, shopDialog) {
 
   function toggleWindowFit() {
     windowFit.value = !windowFit.value;
-    if (!shopDialog.value.open) canvas.value.focus({ preventScroll: true });
+    canvas.value.focus({ preventScroll: true });
   }
 
   function resize() {
