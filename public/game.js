@@ -1,6 +1,7 @@
 import { computed, createApp, onBeforeUnmount, onMounted, ref, shallowRef } from './vue.js';
 import { initArchive } from './archive.js';
 import { useDisplay } from './display.js';
+import { usePets } from './pets.js';
 import { useShop } from './shop.js';
 
 const build = '043606d39b4f72de';
@@ -32,6 +33,7 @@ function mapGroups(catalog) {
 createApp({
   setup() {
     const canvas = ref(null);
+    const petLayer = ref(null);
     const shopDialog = ref(null);
     const avatar = ref(null);
     const status = ref('正在载入客户端…');
@@ -46,6 +48,7 @@ createApp({
     const ready = computed(() => phase.value === 'ready');
     const canTravel = computed(() => groups.value.size > 0 && !resolving.value && phase.value !== 'loading');
     const display = useDisplay(canvas, shopDialog);
+    const activePets = usePets(petLayer, ready, shopDialog);
     const shop = useShop({
       dialog: shopDialog, avatar, ready: computed(() => ready.value && !resolving.value), hash, revision,
       setHash(value) {
@@ -68,6 +71,15 @@ createApp({
     let alive = true;
     const returnHome = ref(true);
     const events = new AbortController();
+
+    function closePets(event) {
+      event.currentTarget.open = false;
+      canvas.value.focus({ preventScroll: true });
+    }
+
+    function leavePets(event) {
+      if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false;
+    }
 
     function listen(target, type, callback) {
       target.addEventListener(type, callback, { signal: events.signal });
@@ -292,7 +304,7 @@ createApp({
       listen(window, 'popstate', syncBookmark);
       for (const type of ['keydown', 'keyup', 'keypress']) {
         listen(document, type, event => {
-          if (event.target.closest?.('input, select, button')) event.stopPropagation();
+          if (event.target.closest?.('input, select, button, summary')) event.stopPropagation();
         });
       }
       try {
@@ -321,7 +333,7 @@ createApp({
     });
 
     return {
-      canvas, shopDialog, avatar, status, phase, mapError, groups, unlisted, selectedMap,
+      canvas, petLayer, activePets, closePets, leavePets, shopDialog, avatar, status, phase, mapError, groups, unlisted, selectedMap,
       canTravel, chooseMap, retry, retryLabel, shop, ...display
     };
   }

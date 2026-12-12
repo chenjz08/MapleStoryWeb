@@ -26,7 +26,8 @@ export function useDisplay(canvas, shopDialog) {
     resize();
     window.addEventListener('resize', resize, { capture: true, signal: events.signal });
     window.addEventListener('keydown', event => {
-      if (event.key !== 'Escape' || shopDialog.value.open || !windowFit.value) return;
+      if (event.key !== 'Escape' || shopDialog.value.open || !windowFit.value
+        || event.target.closest?.('#pets-control[open]')) return;
       event.preventDefault();
       event.stopImmediatePropagation();
       toggleWindowFit();
