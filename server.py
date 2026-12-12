@@ -31,6 +31,20 @@ RUNTIME = {
     'acgame_client_jspi.wasm': '24d57ae5ea344428bafaef212497df751c6d939cff97cc9785c9197153ccfa38',
     'acgame_client.data': '68904d0d89e8becec81bae7b973ff0bb392ac8cd16d99f90404f6e6a0850b8c0',
 }
+# In build 043606d39b4f72de, function 3174 registers the localized NPC name
+# (1001), optional title (1002), script label (1003), and decimal ID (1003).
+# Suppress only the last two calls to the label renderer, including their
+# backgrounds. Each range includes the call's arguments to keep the stack balanced.
+NPC_LABEL_PATCHES = {
+    'acgame_client.wasm': (
+        (0x33C7BA, '20 01 20 02 20 04 20 09 41 eb 07 20 05 20 08 10 c0 05'),
+        (0x33C84A, '20 01 20 0c 20 04 20 09 41 eb 07 20 02 20 03 10 c0 05'),
+    ),
+    'acgame_client_jspi.wasm': (
+        (0x1EC744, '20 01 20 03 41 34 6a 20 04 20 07 41 eb 07 20 05 41 01 6a 22 05 20 02 41 08 6a 10 c0 05'),
+        (0x1EC790, '20 01 20 0b 20 04 20 07 41 eb 07 20 05 41 01 6a 20 02 10 c0 05'),
+    ),
+}
 MIME = {'html': 'text/html; charset=utf-8', 'css': 'text/css', 'js': 'text/javascript',
         'wasm': 'application/wasm', 'data': 'application/octet-stream', 'json': 'application/json; charset=utf-8',
         'png': 'image/png', 'ico': 'image/x-icon'}
@@ -130,6 +144,19 @@ def cache_file(target, digest=None):
 
 def stored(target):
     return target in PACKED or (CACHE / hashlib.sha256(target.encode()).hexdigest()).is_file()
+
+
+def without_npc_debug_labels(source, name):
+    client = bytearray(source.read())
+    if hashlib.sha256(client).hexdigest() != RUNTIME[name]:
+        raise ValueError('NPC label patch requires the pinned client build')
+    for offset, instructions in NPC_LABEL_PATCHES[name]:
+        expected = bytes.fromhex(instructions)
+        end = offset + len(expected)
+        if client[offset:end] != expected:
+            raise ValueError('NPC label instructions do not match the pinned client build')
+        client[offset:end] = b'\x01' * len(expected)  # WebAssembly nop
+    return client
 
 
 def shop_catalog(release):
@@ -286,6 +313,7 @@ class Handler(BaseHTTPRequestHandler):
         try:
             url = urlsplit(self.path)
             path = url.path
+            npc_label_client = None
             if path in ('/', '/legacy.html'):
                 path = '/index.html'
             shop = re.fullmatch(rf'/shop/({UUID})/catalog\.json', path)
@@ -312,6 +340,8 @@ class Handler(BaseHTTPRequestHandler):
                 name = path.removeprefix('/game/client/')
                 file = cache_file(path + '?build=' + BUILD, RUNTIME[name])
                 mime = MIME[name.split('.')[-1]]
+                if name in NPC_LABEL_PATCHES:
+                    npc_label_client = name
             elif ASSET.fullmatch(path) and not url.scheme and not url.netloc:
                 decoded = unquote(path)
                 if any(part in ('.', '..') for part in decoded.split('/')) or '\\' in decoded:
@@ -331,12 +361,18 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_error(404)
                 return
             with file.open('rb') as source:
+                payload = without_npc_debug_labels(source, npc_label_client) if npc_label_client else None
                 self.send_response(200)
                 self.send_header('Content-Type', mime)
                 self.send_header('Content-Length', str(os.fstat(source.fileno()).st_size))
+                if payload is not None:
+                    self.send_header('Cache-Control', 'no-store')
                 self.end_headers()
                 if self.command != 'HEAD':
-                    shutil.copyfileobj(source, self.wfile)
+                    if payload is None:
+                        shutil.copyfileobj(source, self.wfile)
+                    else:
+                        self.wfile.write(payload)
         except (BrokenPipeError, ConnectionResetError):
             pass
         except (OSError, HTTPException, ValueError, EOFError, zipfile.BadZipFile) as error:
