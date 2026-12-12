@@ -31,6 +31,8 @@
                       :aria-pressed="active" @click="activePets[index] = !active">蝙蝠怪 {{ index + 1 }}</button>
             </div>
           </details>
+          <button type="button" id="screen-attack" :disabled="!screenAttack.available.value"
+                  :aria-pressed="screenAttack.active.value" @click="screenAttack.toggle">全屏秒杀{{ screenAttack.active.value ? ' · 开启' : '' }}</button>
           <button type="button" id="window-fit-toggle" :aria-pressed="windowFit"
                   :title="windowFit ? '恢复原布局' : '让完整画面等比适应浏览器窗口'" @click="toggleWindowFit">{{ windowFit ? '退出适应' : '适应窗口' }}</button>
         </header>

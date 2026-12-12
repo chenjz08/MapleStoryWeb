@@ -7,6 +7,8 @@
   white-space: nowrap;
 }
 .toolbar button:hover { background: #4b523f; }
+.toolbar #screen-attack[aria-pressed="true"] { border-color: #c3a177; color: #ffe2aa; }
+.toolbar #screen-attack:disabled { opacity: .6; cursor: default; }
 .toolbar #map-select { max-width: 170px; }
 @media (max-width: 470px) {
   .toolbar label[for="map-select"] { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
@@ -40,7 +42,7 @@
   width: min(100%, calc(100dvh * 4 / 3));
   width: min(100cqw, calc(100cqh * 4 / 3));
 }
-.window-fit .toolbar > :not(#window-fit-toggle, #pets-control) { display: none; }
+.window-fit .toolbar > :not(#window-fit-toggle, #screen-attack, #pets-control) { display: none; }
 .window-fit .toolbar {
   position: absolute; top: max(6px, env(safe-area-inset-top)); right: max(6px, env(safe-area-inset-right)); z-index: 1;
   height: auto; padding: 0; border: 0; background: transparent;

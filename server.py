@@ -19,6 +19,8 @@ from urllib.error import HTTPError
 from urllib.parse import unquote, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
+from screen_attack import patch_screen_attack
+
 ROOT = Path(__file__).resolve().parent
 PUBLIC = ROOT / 'public'
 CACHE = ROOT / '.cache'
@@ -172,7 +174,7 @@ def patched_client(source, name):
         if client[offset:end] != instructions:
             raise ValueError('Minimap position instructions do not match the pinned client build')
         client[offset:end] = bytes.fromhex(replacement)
-    return client
+    return patch_screen_attack(client, name)
 
 
 def shop_catalog():
@@ -379,7 +381,7 @@ class Handler(BaseHTTPRequestHandler):
                 payload = patched_client(source, wasm_client) if wasm_client else None
                 self.send_response(200)
                 self.send_header('Content-Type', mime)
-                self.send_header('Content-Length', str(os.fstat(source.fileno()).st_size))
+                self.send_header('Content-Length', str(len(payload) if payload is not None else os.fstat(source.fileno()).st_size))
                 if payload is not None:
                     self.send_header('Cache-Control', 'no-store')
                 self.end_headers()

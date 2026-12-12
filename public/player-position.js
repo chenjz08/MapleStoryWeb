@@ -11,7 +11,7 @@ export function readPlayerPosition() {
   const controller = word(stage + 312);
   if (!contains(controller, 12)) return null;
   const actor = word(controller + 12);
-  if (!contains(actor, 1100)) return null;
+  if (!contains(actor, 1860)) return null;
   const facing = word(actor + 1100);
   if (facing > 1) return null;
   return {
@@ -19,6 +19,6 @@ export function readPlayerPosition() {
     y: word(actor + 1028) | 0,
     cameraX: word(field + 248) | 0,
     cameraY: word(field + 252) | 0,
-    facing
+    facing, actor, field, attackTime: word(actor + 1860)
   };
 }

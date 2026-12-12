@@ -4,6 +4,7 @@ import { createCombatPreload } from './combat-preload.js';
 import { useDisplay } from './display.js';
 import { installMinimapMarkers } from './minimap-markers.js';
 import { usePets } from './pets.js';
+import { useScreenAttack } from './screen-attack.js';
 import { useShop } from './shop.js';
 
 const build = '043606d39b4f72de';
@@ -52,6 +53,7 @@ createApp({
     const display = useDisplay(canvas, shopDialog);
     const combatPreload = createCombatPreload();
     const activePets = usePets(petLayer, ready, shopDialog);
+    const screenAttack = useScreenAttack(canvas, ready, shopDialog);
     const shop = useShop({
       dialog: shopDialog, avatar, ready: computed(() => ready.value && !resolving.value), hash, revision,
       setHash(value) {
@@ -340,7 +342,7 @@ createApp({
     });
 
     return {
-      canvas, petLayer, activePets, closePets, leavePets, shopDialog, avatar, status, phase, mapError, groups, unlisted, selectedMap,
+      canvas, petLayer, activePets, closePets, leavePets, screenAttack, shopDialog, avatar, status, phase, mapError, groups, unlisted, selectedMap,
       canTravel, chooseMap, retry, retryLabel, shop, ...display
     };
   }

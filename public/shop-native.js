@@ -1,8 +1,9 @@
+import { sendLocalCommand } from './native-command.js';
+
 // Native ABI of archived client 043606d39b4f72de (shared by JSPI and Asyncify).
 // The character model is updated by the client inventory handler. Read it for
 // ownership and fitting; the simulator alone writes inventory and equipment.
 const character = 386720;
-const simulator = 385740;
 const simulatorPlayer = 385712;
 const equipBag = character + 184;
 const equipment = character + 256;
@@ -56,40 +57,6 @@ export function hasShopItem(id) {
   return Number.isInteger(id) && id > 0 && !!inventorySlot(id);
 }
 
-// Submit the same typed local chat event used by the game's command line.
-// Event 12 owns its libc++ string and the native queue moves that string when
-// accepting the event. This does not open chat, type over a draft or apply gear.
-function enqueueItem(id) {
-  const endpoint = word(simulator);
-  if (!endpoint) throw new Error('角色尚未进入地图。');
-  const text = new TextEncoder().encode('/item ' + id);
-  const capacity = 16; // A seven-digit equipment ID always fits, including NUL.
-  const packet = window.Module._SDL_calloc(1, 128);
-  if (!packet) throw new Error('无法建立物品请求。');
-  try {
-    const data = window._malloc(capacity);
-    if (!data) throw new Error('无法建立物品请求。');
-    const bytes = window.HEAPU8;
-    const words = window.HEAPU32;
-    bytes.set(text, data);
-    bytes[data + text.length] = 0;
-    words[(packet + 12) >>> 2] = data;
-    words[(packet + 16) >>> 2] = text.length;
-    words[(packet + 20) >>> 2] = (0x80000000 | capacity) >>> 0;
-    bytes[packet + 24] = 1;
-    bytes[packet + 112] = 12;
-    try {
-      const send = window.wasmTable.get(word(word(endpoint) + 8));
-      send(endpoint, packet);
-    } finally {
-      // A moved string is reset to short/empty by the native move constructor.
-      if (window.HEAPU8[packet + 23] & 0x80) window._Emscripten_force_free(data);
-    }
-  } finally {
-    window.Module._SDL_free(packet);
-  }
-}
-
 const inFlight = new Map();
 const awaitingDelivery = new Set();
 window.addEventListener('acgame-release-loaded', () => awaitingDelivery.clear());
@@ -116,7 +83,7 @@ async function deliver(id, asset, release, key) {
     if (!range(word(serverBag), word(serverBag + 4)).slice(1).includes(0)) {
       throw new Error('装备背包已满，请先腾出一个格子。');
     }
-    enqueueItem(id);
+    sendLocalCommand('/item ' + id);
     awaitingDelivery.add(key);
   }
   // Only acknowledge delivery once the native inventory has applied it.
