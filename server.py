@@ -45,6 +45,12 @@ NPC_LABEL_PATCHES = {
         (0x1EC790, '20 01 20 0b 20 04 20 07 41 eb 07 20 05 41 01 6a 20 02 10 c0 05'),
     ),
 }
+# Function 349 seeds the window layout record for the minimap (ID 4).
+# Change its default x and y from 8 to 0 while preserving the stored mode.
+MINIMAP_POSITION_PATCHES = {
+    'acgame_client.wasm': (0x1471A, 0x14725),
+    'acgame_client_jspi.wasm': (0x104D7, 0x104E2),
+}
 MIME = {'html': 'text/html; charset=utf-8', 'css': 'text/css', 'js': 'text/javascript',
         'wasm': 'application/wasm', 'data': 'application/octet-stream', 'json': 'application/json; charset=utf-8',
         'png': 'image/png', 'ico': 'image/x-icon'}
@@ -146,16 +152,26 @@ def stored(target):
     return target in PACKED or (CACHE / hashlib.sha256(target.encode()).hexdigest()).is_file()
 
 
-def without_npc_debug_labels(source, name):
+def patched_client(source, name):
     client = bytearray(source.read())
     if hashlib.sha256(client).hexdigest() != RUNTIME[name]:
-        raise ValueError('NPC label patch requires the pinned client build')
+        raise ValueError('Client patches require the pinned client build')
     for offset, instructions in NPC_LABEL_PATCHES[name]:
         expected = bytes.fromhex(instructions)
         end = offset + len(expected)
         if client[offset:end] != expected:
             raise ValueError('NPC label instructions do not match the pinned client build')
         client[offset:end] = b'\x01' * len(expected)  # WebAssembly nop
+    for offset, expected, replacement in zip(
+        MINIMAP_POSITION_PATCHES[name],
+        ('42 88 80 80 80 10', '42 84 80 80 80 80 01'),
+        ('42 80 80 80 80 10', '42 04 01 01 01 01 01'),
+    ):
+        instructions = bytes.fromhex(expected)
+        end = offset + len(instructions)
+        if client[offset:end] != instructions:
+            raise ValueError('Minimap position instructions do not match the pinned client build')
+        client[offset:end] = bytes.fromhex(replacement)
     return client
 
 
@@ -313,7 +329,7 @@ class Handler(BaseHTTPRequestHandler):
         try:
             url = urlsplit(self.path)
             path = url.path
-            npc_label_client = None
+            wasm_client = None
             if path in ('/', '/legacy.html'):
                 path = '/index.html'
             if re.fullmatch(rf'/shop/(?:{UUID}/)?catalog\.json', path):
@@ -340,7 +356,7 @@ class Handler(BaseHTTPRequestHandler):
                 file = cache_file(path + '?build=' + BUILD, RUNTIME[name])
                 mime = MIME[name.split('.')[-1]]
                 if name in NPC_LABEL_PATCHES:
-                    npc_label_client = name
+                    wasm_client = name
             elif ASSET.fullmatch(path) and not url.scheme and not url.netloc:
                 decoded = unquote(path)
                 if any(part in ('.', '..') for part in decoded.split('/')) or '\\' in decoded:
@@ -360,7 +376,7 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_error(404)
                 return
             with file.open('rb') as source:
-                payload = without_npc_debug_labels(source, npc_label_client) if npc_label_client else None
+                payload = patched_client(source, wasm_client) if wasm_client else None
                 self.send_response(200)
                 self.send_header('Content-Type', mime)
                 self.send_header('Content-Length', str(os.fstat(source.fileno()).st_size))
