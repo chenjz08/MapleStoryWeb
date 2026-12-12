@@ -32,7 +32,7 @@ import('./shop.js').then(({ initShop }) => {
     label: revision ? revision.region_slug.toUpperCase() + ' ' + revision.version_label : ''
   }) });
   shop.setReady(shopReady);
-}).catch(error => display.printErr('无法载入时装商城', error.message));
+}).catch(error => console.error('无法载入时装商城', error.message));
 
 function loading(message) {
   shopReady = false;
@@ -40,12 +40,10 @@ function loading(message) {
   status.textContent = message;
   notice.hidden = false;
   select.disabled = true;
-  archive?.setBusy(true);
 }
 
 function enableControls() {
   select.disabled = !archive;
-  archive?.setBusy(false);
 }
 
 function fail(message, returnHome = false) {
@@ -58,7 +56,7 @@ function fail(message, returnHome = false) {
   retry.textContent = returnHome ? '返回魔法密林' : '重新进入';
   retry.onclick = () => returnHome ? location.assign('/') : location.reload();
   enableControls();
-  display.printErr(message);
+  console.error(message);
 }
 
 function playURL(id, releaseId) {
@@ -80,17 +78,15 @@ function selectCurrent(id) {
     select.add(option);
   }
   history.replaceState(null, '', playURL(id, revision.release_id));
-  archive.show(id, revision.release_id);
 }
 
 async function travel(id, preferred, strict = false) {
   if (!Number.isSafeInteger(id) || id < 0 || id > 999999999) throw new Error('地图编号无效。');
   const request = ++navigation;
   select.disabled = true;
-  archive.setBusy(true);
   let next;
   try {
-    next = await archive.resolve(id, preferred, strict);
+    next = await archive.resolve(id, preferred, strict, revision?.region_slug);
   } catch (error) {
     if (request !== navigation) return;
     enableControls();
@@ -117,7 +113,7 @@ async function travel(id, preferred, strict = false) {
     map: id === 0 ? 2 ** 32 : id, release: next.release_id, region: next.region_slug,
     version: next.version_label, released_on: next.released_on || null
   };
-  display.print('载入地图', id, next.region_slug.toUpperCase(), 'v' + next.version_label);
+  console.log('载入地图', id, next.region_slug.toUpperCase(), 'v' + next.version_label);
   if (needsBoot) {
     needsBoot = false;
     const script = document.createElement('script');
@@ -129,7 +125,7 @@ async function travel(id, preferred, strict = false) {
       if (changedRelease) window.Module.ccall('MapleHistoryReloadRelease', null, [], []);
       else window.Module.ccall('MapleHistoryWarpToMap', null, ['number'], [id]);
     } catch (error) {
-      display.printErr(error.message || error);
+      console.error(error.message || error);
       location.assign(playURL(id, next.release_id));
     }
   }
@@ -141,15 +137,15 @@ select.addEventListener('change', async () => {
     await travel(target, select.selectedOptions[0]?.dataset.release || revision?.release_id || defaultRelease);
   } catch (error) {
     if (current !== undefined) select.value = String(current);
-    document.getElementById('map-feedback').textContent = error.message;
-    enableControls();
+    status.textContent = error.message;
+    notice.hidden = false;
   }
 });
 
 // Keep typing and menu navigation out of the native game's keyboard handlers.
 for (const type of ['keydown', 'keyup', 'keypress']) {
   document.addEventListener(type, event => {
-    if (event.target.closest?.('input, select, textarea, button, summary, pre, a')) event.stopPropagation();
+    if (event.target.closest?.('input, select, button')) event.stopPropagation();
   });
 }
 canvas.addEventListener('pointerdown', () => canvas.focus());
@@ -212,9 +208,9 @@ function finishWhenLoaded() {
     shop?.setReady(true);
     enableControls();
     canvas.focus({ preventScroll: true });
-    display.print('地图已就绪', current);
+    console.log('地图已就绪', current);
     fetchResource('/play/visited/' + current + '/' + revision.release_id, { method: 'POST' })
-      .catch(error => display.printErr('无法记录本地地图缓存', error.message));
+      .catch(error => console.error('无法记录本地地图缓存', error.message));
   }, 180);
 }
 
@@ -226,7 +222,7 @@ function asset(name) {
 }
 
 window.Module = {
-  canvas, jspi, locateFile: asset, print: display.print, printErr: display.printErr,
+  canvas, jspi, locateFile: asset, print: console.log, printErr: console.error,
   setStatus(message) {
     if (runtimeReady || failed || !message) return;
     const progress = /Downloading data.*?([0-9]+)\s*\/\s*([0-9]+)/i.exec(message);
@@ -236,18 +232,17 @@ window.Module = {
   },
   onRuntimeInitialized() {
     runtimeReady = true;
-    display.ready();
     if (!failed) status.textContent = '正在载入角色、界面和场景素材…';
   },
   onAbort(reason) {
-    display.printErr(reason);
-    fail('客户端已停止。请检查客户端日志后重试。', true);
+    console.error(reason);
+    fail('客户端已停止，请重新进入。', true);
   }
 };
 window.addEventListener('unhandledrejection', event => {
-  if (!failed && (!notice.hidden || event.reason instanceof WebAssembly.RuntimeError)) {
-    display.printErr(event.reason);
-    fail('客户端或游戏素材加载失败。请检查客户端日志后重试。', true);
+  if (!failed && (!shopReady || event.reason instanceof WebAssembly.RuntimeError)) {
+    console.error(event.reason);
+    fail('客户端或游戏素材加载失败，请重新进入。', true);
   }
 });
 window.addEventListener('error', event => {
@@ -277,8 +272,7 @@ async function start() {
     if (map.release) option.dataset.release = map.release;
     groups.get(map.group).append(option);
   }
-  archive = initArchive({ catalog, onTravel: travel });
-  archive.setBusy(true);
+  archive = initArchive(catalog);
   const params = new URL(location.href).searchParams;
   const raw = params.get('map');
   const id = raw !== null && /^\d{1,9}$/.test(raw) ? Number(raw) : home;

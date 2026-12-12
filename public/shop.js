@@ -30,7 +30,6 @@ export function initShop({ getContext }) {
   }
   fitShop();
   window.addEventListener('resize', fitShop);
-  const trigger = document.getElementById('shop-open');
   const canvas = document.getElementById('canvas');
   const find = id => dialog.querySelector('#' + id);
   const grid = find('shop-grid');
@@ -402,7 +401,6 @@ export function initShop({ getContext }) {
     drawPreview();
     loadCatalog();
   }
-  trigger.onclick = openShop;
   window.addEventListener('hashchange', () => {
     if (location.hash === '#cash-shop') openShop();
     else closeShop();
@@ -415,7 +413,6 @@ export function initShop({ getContext }) {
   });
   return {
     setReady(ready) {
-      trigger.disabled = !ready;
       if (!ready && dialog.open && !buying) closeShop();
       if (ready && location.hash === '#cash-shop') openShop();
     }

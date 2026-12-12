@@ -18,8 +18,6 @@
         <span class="brand" lang="en">MapleStory</span>
         <label for="map-select">快捷地图</label>
         <select id="map-select" disabled></select>
-        <button type="button" id="shop-open" disabled aria-haspopup="dialog">时装商城</button>
-        <button type="button" id="theater-toggle" aria-pressed="false">剧院模式</button>
         <button type="button" id="window-fit-toggle" aria-pressed="false" title="让完整画面等比适应浏览器窗口">适应窗口</button>
       </header>
       <div class="stage">
@@ -29,32 +27,7 @@
           <button id="retry" type="button" hidden>重新进入</button>
         </div>
       </div>
-      <details id="client-log">
-        <summary>客户端日志</summary>
-        <pre id="log-output" tabindex="0" aria-label="客户端日志内容"></pre>
-      </details>
     </section>
-    <aside id="play-controls" aria-label="地图与显示设置">
-      <form id="map-search-form">
-        <label for="map-search">搜索地图</label>
-        <input id="map-search" type="search" list="map-results" placeholder="地图名称或编号" autocomplete="off">
-        <datalist id="map-results"></datalist>
-        <div class="search-actions">
-          <button type="submit" disabled>载入地图</button>
-          <button type="button" id="map-random" disabled>随机地图</button>
-        </div>
-      </form>
-      <label for="map-version" title="按地区列出首次收录和发生变更的版本">地图版本</label>
-      <select id="map-version" disabled></select>
-      <p id="map-feedback" role="status"></p>
-      <dl id="map-facts"></dl>
-      <a id="map-archive-link" href="https://maplearchive.app/#maps/101000000" target="_blank" rel="noopener noreferrer">打开地图档案 ↗</a>
-      <div class="display-actions">
-        <button type="button" id="fullscreen" disabled>全屏</button>
-        <button type="button" id="fullscreen-original" title="以原始 800 × 600 分辨率渲染，再等比放大" disabled>原始画面全屏</button>
-      </div>
-      <p id="display-status" role="status" hidden></p>
-    </aside>
   </main>
   <dialog id="cash-shop" aria-labelledby="shop-title">
     <div id="shop-board">

@@ -1,4 +1,3 @@
-#shop-open { color: #ffdf9c; border-color: #8a7049; }
 #cash-shop {
   --shop-scale: min(1, var(--shop-window-scale, 1));
   width: calc(800px * var(--shop-scale, 1));
