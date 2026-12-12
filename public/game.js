@@ -2,6 +2,7 @@ import { computed, createApp, onBeforeUnmount, onMounted, ref, shallowRef } from
 import { initArchive } from './archive.js';
 import { createCombatPreload } from './combat-preload.js';
 import { useDisplay } from './display.js';
+import { installMinimapMarkers } from './minimap-markers.js';
 import { usePets } from './pets.js';
 import { useShop } from './shop.js';
 
@@ -274,6 +275,7 @@ createApp({
           }
         },
         onRuntimeInitialized() {
+          installMinimapMarkers(window.FS);
           runtimeReady = true;
           if (alive && phase.value !== 'failed') status.value = '正在载入角色、界面和场景素材…';
         },
