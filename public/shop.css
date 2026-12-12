@@ -49,7 +49,6 @@
 }
 .shop-leaf { width: 25px; height: 25px; }
 #shop-title { margin: 0; font-size: 17px; line-height: 1; text-shadow: 1px 1px #041528; }
-#shop-version { margin-left: 3px; color: #c1ddff; font: bold 11px Tahoma, Arial, sans-serif; }
 .shop-tabs { display: flex; gap: 4px; margin-left: auto; }
 #shop-board .shop-tabs button, #shop-board #shop-retry {
   padding: 3px 9px; border: 1px solid #7fadd8; border-radius: 2px;

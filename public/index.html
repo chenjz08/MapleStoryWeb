@@ -51,7 +51,6 @@
         <header class="shop-header">
           <img class="shop-leaf" src="/shop-leaf.png" alt="">
           <h2 id="shop-title">时装商城</h2>
-          <span id="shop-version">{{ shop.version }}</span>
           <nav class="shop-tabs" aria-label="商品目录">
             <button type="button" id="shop-offered" :aria-pressed="!shop.ownedOnly" @click="shop.setTab(false)">商品目录</button>
             <button type="button" id="shop-collection" :aria-pressed="shop.ownedOnly" @click="shop.setTab(true)">已购时装</button>

@@ -9,11 +9,11 @@ const categories = {
 const featured = [1002785, 1052014, 1102005, 1002968, 1022083, 1072189, 1042168, 1082040, 1702020];
 const pageSize = 10;
 
-function readOwned(release, owned) {
-  const prefix = 'maplestory-shop:' + release + ':';
+function readOwned(owned) {
   try {
     for (const key of Object.keys(localStorage)) {
-      if (key.startsWith(prefix)) owned.add(Number(key.slice(prefix.length)));
+      const receipt = /^maplestory-shop:(?:owned|[0-9a-f-]{36}):(\d{7})$/.exec(key);
+      if (receipt && localStorage.getItem(key) === '1') owned.add(Number(receipt[1]));
     }
   } catch { /* Keep in-session receipts when browser storage is unavailable. */ }
   return owned;
@@ -40,8 +40,7 @@ export function useShop({ dialog, avatar, ready, hash, revision, setHash, focusG
   const loadError = ref('');
   const feedback = ref('');
   const drawing = ref('');
-  const version = ref('');
-  const receipts = new Map();
+  const receipts = new Set();
   let release, appearance, preview, request;
   let fitted = new Map();
   let session = 0;
@@ -164,15 +163,16 @@ export function useShop({ dialog, avatar, ready, hash, revision, setHash, focusG
     buying.value = true;
     feedback.value = '';
     try {
-      const { alreadyOwned } = await grantShopItem(item.id, item.asset);
+      const asset = item.asset.replace(/^\/api\/releases\/[^/]+\//, '/api/releases/' + release + '/');
+      const { alreadyOwned } = await grantShopItem(item.id, asset);
       const next = new Set(owned.value).add(item.id);
       owned.value = next;
-      receipts.set(release, next);
+      receipts.add(item.id);
       lockerPage.value = 0;
       bag.value = readShopBag();
       const position = bag.value.find(entry => entry.id === item.id);
       if (position) bagPage.value = Math.floor((position.slot - 1) / 12);
-      try { localStorage.setItem('maplestory-shop:' + release + ':' + item.id, '1'); } catch { /* The session keeps its receipt. */ }
+      try { localStorage.setItem('maplestory-shop:owned:' + item.id, '1'); } catch { /* The session keeps its receipt. */ }
       feedback.value = alreadyOwned ? '角色已拥有「' + nameOf(item) + '」。'
         : '已将「' + nameOf(item) + '」放入装备背包。按 I 可穿戴。';
     } catch (error) {
@@ -206,7 +206,7 @@ export function useShop({ dialog, avatar, ready, hash, revision, setHash, focusG
     loading.value = true;
     loadError.value = '';
     try {
-      const response = await fetch('/shop/' + release + '/catalog.json', { signal: controller.signal });
+      const response = await fetch('/shop/catalog.json', { signal: controller.signal });
       if (!response.ok) throw new Error('当前版本的时装目录暂不可用。');
       const data = await response.json();
       if (openSession !== session || request !== controller) return;
@@ -231,9 +231,7 @@ export function useShop({ dialog, avatar, ready, hash, revision, setHash, focusG
     const current = revision.value;
     release = current.release_id;
     appearance = readShopAppearance();
-    const next = readOwned(release, receipts.get(release) || new Set());
-    owned.value = next;
-    receipts.set(release, next);
+    owned.value = readOwned(new Set(receipts));
     bag.value = readShopBag();
     items.value = [];
     lockerPage.value = bagPage.value = 0;
@@ -241,7 +239,6 @@ export function useShop({ dialog, avatar, ready, hash, revision, setHash, focusG
     outfit.value = new Map();
     fitted = new Map();
     search.value = category.value = feedback.value = '';
-    version.value = current.region_slug.toUpperCase() + ' ' + current.version_label;
     setTab(false);
     dialog.value.showModal();
     if (hash.value !== '#cash-shop') setHash('#cash-shop');
@@ -266,7 +263,7 @@ export function useShop({ dialog, avatar, ready, hash, revision, setHash, focusG
 
   return reactive({
     owned, outfit, selected, search, category, ownedOnly, page, lockerPage, bagPage,
-    buying, loading, loadError, feedback, drawing, version, categoriesInStock,
+    buying, loading, loadError, feedback, drawing, categoriesInStock,
     matches, pages, cards, best, lockerPages, lockerItems, bagPages, bagItems,
     inBag, buyText, detail, emptyText, nameOf, clearOutfit, removeItem, selectItem,
     setTab, revealItem, purchase, loadCatalog, close, canvasClick

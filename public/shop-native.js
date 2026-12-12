@@ -105,7 +105,7 @@ async function deliver(id, asset, release, key) {
     if (typeof asset !== 'string' || !asset.startsWith(prefix) || !asset.endsWith('/' + String(id).padStart(8, '0') + '.img')) {
       throw new Error('商品与当前游戏版本不符。');
     }
-    if (!(await fetch(asset, { method: 'HEAD' })).ok) throw new Error('此版本的时装资源尚不可用。');
+    if (!(await fetch(asset, { method: 'HEAD' })).ok) throw new Error('当前角色版本缺少这件时装的穿戴素材，可以在商城试穿。');
     if (window.Module.mapleConfig.release !== release) throw new Error('地图版本已更换，请重新选择。');
     slot = inventorySlot(id);
     if (slot) return { slot, alreadyOwned: true };

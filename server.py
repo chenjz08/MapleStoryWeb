@@ -159,11 +159,11 @@ def without_npc_debug_labels(source, name):
     return client
 
 
-def shop_catalog(release):
-    prefix = f'/api/releases/{release}/'
-    source = cache_file(prefix + 'cash-shop')
+def shop_catalog():
     items = {}
-    if source is not None:
+    for target in sorted(path for path in PACKED if re.fullmatch(rf'/api/releases/{UUID}/cash-shop', path)):
+        prefix = target.removesuffix('cash-shop')
+        source = cache_file(target)
         for row in json.loads(source.read_bytes()).get('entries', []):
             item_id, category, token = row['item_id'], row.get('category'), row.get('icon_token')
             if (category not in SHOP_CATEGORIES or not token or item_id in items
@@ -171,7 +171,7 @@ def shop_catalog(release):
                 continue
             asset = f'{prefix}assets/Character/{category.capitalize()}/{item_id:08d}.img'
             icon = prefix + 'scene-sprites/' + token
-            if OFFLINE and not (stored(asset) and stored(icon)):
+            if not (stored(asset) and stored(icon)):
                 continue
             items[item_id] = {'id': item_id, 'name': row['name'], 'nameZh': SHOP_NAMES.get(str(item_id), ''),
                               'category': category, 'gender': row.get('gender', 2), 'price': 0, 'icon': icon, 'asset': asset}
@@ -316,9 +316,8 @@ class Handler(BaseHTTPRequestHandler):
             npc_label_client = None
             if path in ('/', '/legacy.html'):
                 path = '/index.html'
-            shop = re.fullmatch(rf'/shop/({UUID})/catalog\.json', path)
-            if shop:
-                self.send_json(shop_catalog(shop[1]))
+            if re.fullmatch(rf'/shop/(?:{UUID}/)?catalog\.json', path):
+                self.send_json(shop_catalog())
                 return
             if path == '/play/mode.json':
                 self.send_json({'offline': OFFLINE})
