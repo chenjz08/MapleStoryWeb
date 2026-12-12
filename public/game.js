@@ -1,5 +1,6 @@
 import { computed, createApp, onBeforeUnmount, onMounted, ref, shallowRef } from './vue.js';
 import { initArchive } from './archive.js';
+import { createCombatPreload } from './combat-preload.js';
 import { useDisplay } from './display.js';
 import { usePets } from './pets.js';
 import { useShop } from './shop.js';
@@ -48,6 +49,7 @@ createApp({
     const ready = computed(() => phase.value === 'ready');
     const canTravel = computed(() => groups.value.size > 0 && !resolving.value && phase.value !== 'loading');
     const display = useDisplay(canvas, shopDialog);
+    const combatPreload = createCombatPreload();
     const activePets = usePets(petLayer, ready, shopDialog);
     const shop = useShop({
       dialog: shopDialog, avatar, ready: computed(() => ready.value && !resolving.value), hash, revision,
@@ -143,6 +145,7 @@ createApp({
         clearTimeout(settleTimer);
         fieldLoading = nativeReady = false;
         revision.value = next;
+        combatPreload.setRelease(next.release_id);
         showLoading('正在载入 ' + next.region_slug.toUpperCase() + ' v' + next.version_label + '…');
         runtime.mapleConfig = {
           // The loader rejects JS 0. 2**32 becomes map 0 at the WASM i32 boundary.
@@ -211,6 +214,7 @@ createApp({
       fieldLoading = true;
       fetchCount = 0;
       showLoading('正在载入地图…');
+      combatPreload.preload(fetchResource);
     }
 
     // Native field entry can precede the final NPC and HUD asset requests.
@@ -326,6 +330,7 @@ createApp({
     onBeforeUnmount(() => {
       alive = false;
       events.abort();
+      combatPreload.clear();
       clearTimeout(settleTimer);
       script?.remove();
       if (window.fetch === fetchGameResource) window.fetch = fetchResource;
