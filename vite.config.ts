@@ -8,6 +8,10 @@ export default defineConfig({
   publicDir: false,
   plugins: [{
     name: 'legacy-bookmark',
+    transformIndexHtml: {
+      order: 'pre',
+      handler: html => html.replace('src="/game.js"', 'src="/game.ts"')
+    },
     configureServer(server) {
       server.middlewares.use((request, _response, next) => {
         const legacy = '/legacy.html';

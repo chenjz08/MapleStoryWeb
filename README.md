@@ -29,7 +29,9 @@ python3 server.py
 
 项目随附 Vue 3.5.25 的浏览器 ES Module 生产构建。Python 服务从本地提供该文件，启动时无需 Node.js、构建工具或 CDN。可通过 `npm pack vue@3.5.25` 获取相同版本，将包内的 `dist/vue.esm-browser.prod.js` 与 `LICENSE` 分别对应到 `public/vue.js` 和 `public/vue-license.txt`。脚本的 SHA-256 为 `1c8c501b519ba91f28140de644effb383dc335ee0239fd5f48603c9a88733ee6`。
 
-前端开发时，保留 Python 离线服务，在另一个终端用 Node.js 20.19+ 或 22.12+ 运行 `npm ci` 和 `npm run dev`，再打开 [Vite 开发页面](http://127.0.0.1:5173/)。CSS 热更新，普通 JS 和 HTML 改动会整页刷新并重新进入当前地图。游戏资源和 API 默认代理到 8000，可通过 `MAPLESTORY_BACKEND` 指向其他 Python 服务地址。
+前端源码使用 TypeScript。保留 Python 离线服务，在另一个终端用 Node.js 20.19+ 或 22.12+ 运行 `npm ci` 和 `npm run dev`，再打开 [Vite 开发页面](http://127.0.0.1:5173/)。CSS 热更新，TypeScript 和 HTML 改动会整页刷新并重新进入当前地图。游戏资源和 API 默认代理到 8000，可通过 `MAPLESTORY_BACKEND` 指向其他 Python 服务地址。
+
+提交前运行 `npm run typecheck` 和 `npm run build`。构建会从 TypeScript 生成 Python 服务直接使用的 JavaScript。仓库随附这些构建产物，因此只游玩时仍可直接运行 `python3 server.py --offline`。
 
 ## Play 控制项
 
