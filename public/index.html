@@ -28,7 +28,7 @@
             <summary>宠物</summary>
             <div class="pets-list">
               <button v-for="(active, index) in activePets" :key="index" type="button"
-                      :aria-pressed="active" @click="activePets[index] = !active">蝙蝠魔 {{ index + 1 }}</button>
+                      :aria-pressed="active" @click="activePets[index] = !active">蝙蝠怪 {{ index + 1 }}</button>
             </div>
           </details>
           <button type="button" id="window-fit-toggle" :aria-pressed="windowFit"
