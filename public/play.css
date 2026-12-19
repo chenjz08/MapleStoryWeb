@@ -26,9 +26,12 @@
   width: min(100%, calc(100dvh * 4 / 3));
   width: min(100cqw, calc(100cqh * 4 / 3));
 }
-.window-fit .toolbar > :not(#window-fit-toggle, #screen-attack) { display: none; }
+.window-fit .toolbar .brand { display: none; }
 .window-fit .toolbar {
   position: absolute; top: max(6px, env(safe-area-inset-top)); right: max(6px, env(safe-area-inset-right)); z-index: 1;
+  max-width: calc(100% - 12px);
   height: auto; padding: 0; border: 0; background: transparent;
 }
+.window-fit .toolbar label { padding: 5px 8px; border-radius: 5px; background: #22251fe6; }
+.window-fit #map-select { width: 170px; }
 .window-fit #window-fit-toggle { background: #22251fe6; }
