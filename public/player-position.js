@@ -17,11 +17,5 @@ export function readPlayerPosition() {
     const facing = word(actor + 1100);
     if (facing > 1)
         return null;
-    return {
-        x: word(actor + 1024) | 0,
-        y: word(actor + 1028) | 0,
-        cameraX: word(field + 248) | 0,
-        cameraY: word(field + 252) | 0,
-        facing, actor, field, attackTime: word(actor + 1860)
-    };
+    return { actor, field, attackTime: word(actor + 1860) };
 }

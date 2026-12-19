@@ -3,7 +3,6 @@ import { initArchive } from "./archive.js";
 import { createCombatPreload } from "./combat-preload.js";
 import { useDisplay } from "./display.js";
 import { installMinimapMarkers } from "./minimap-markers.js";
-import { usePets } from "./pets.js";
 import { useScreenAttack } from "./screen-attack.js";
 import { useShop } from "./shop.js";
 const build = '043606d39b4f72de';
@@ -36,7 +35,6 @@ function mapGroups(catalog) {
 createApp({
     setup() {
         const canvas = ref(null);
-        const petLayer = ref(null);
         const shopDialog = ref(null);
         const avatar = ref(null);
         const status = ref('正在载入客户端…');
@@ -52,7 +50,6 @@ createApp({
         const canTravel = computed(() => groups.value.size > 0 && !resolving.value && phase.value !== 'loading');
         const display = useDisplay(canvas, shopDialog);
         const combatPreload = createCombatPreload();
-        const activePets = usePets(petLayer, ready, shopDialog);
         const screenAttack = useScreenAttack(canvas, ready, shopDialog);
         const shop = useShop({
             dialog: shopDialog, avatar, ready: computed(() => ready.value && !resolving.value), hash, revision,
@@ -82,17 +79,6 @@ createApp({
         const returnHome = ref(true);
         const events = new AbortController();
         const listenerOptions = { signal: events.signal };
-        function closePets(event) {
-            if (event.currentTarget instanceof HTMLDetailsElement)
-                event.currentTarget.open = false;
-            canvas.value?.focus({ preventScroll: true });
-        }
-        function leavePets(event) {
-            const details = event.currentTarget;
-            const next = event.relatedTarget;
-            if (details instanceof HTMLDetailsElement && (!(next instanceof Node) || !details.contains(next)))
-                details.open = false;
-        }
         function showLoading(message) {
             phase.value = 'loading';
             mapError.value = '';
@@ -368,7 +354,7 @@ createApp({
                 window.Module = previousModule;
         });
         return {
-            canvas, petLayer, activePets, closePets, leavePets, screenAttack, shopDialog, avatar, status, phase, mapError, groups, unlisted, selectedMap,
+            canvas, screenAttack, shopDialog, avatar, status, phase, mapError, groups, unlisted, selectedMap,
             canTravel, chooseMap, retry, retryLabel, shop, ...display
         };
     }

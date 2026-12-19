@@ -1,11 +1,5 @@
-// Read-only coordinates from the pinned 043606d39b4f72de client. JSPI and
-// Asyncify share the same field, local avatar, and camera layouts.
+// Read-only attack state from the pinned 043606d39b4f72de client.
 export interface PlayerPosition {
-  x: number;
-  y: number;
-  cameraX: number;
-  cameraY: number;
-  facing: number;
   actor: number;
   field: number;
   attackTime: number;
@@ -25,11 +19,5 @@ export function readPlayerPosition(): PlayerPosition | null {
   if (!contains(actor, 1860)) return null;
   const facing = word(actor + 1100);
   if (facing > 1) return null;
-  return {
-    x: word(actor + 1024) | 0,
-    y: word(actor + 1028) | 0,
-    cameraX: word(field + 248) | 0,
-    cameraY: word(field + 252) | 0,
-    facing, actor, field, attackTime: word(actor + 1860)
-  };
+  return { actor, field, attackTime: word(actor + 1860) };
 }

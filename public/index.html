@@ -24,13 +24,6 @@
               <option v-for="map in maps" :key="map.id" :value="map.id">{{ map.label }}</option>
             </optgroup>
           </select>
-          <details id="pets-control" @keydown.esc.stop.prevent="closePets" @focusout="leavePets">
-            <summary>宠物</summary>
-            <div class="pets-list">
-              <button v-for="(active, index) in activePets" :key="index" type="button"
-                      :aria-pressed="active" @click="activePets[index] = !active">蝙蝠怪 {{ index + 1 }}</button>
-            </div>
-          </details>
           <button type="button" id="screen-attack" :disabled="!screenAttack.available.value"
                   :aria-pressed="screenAttack.active.value" @click="screenAttack.toggle">全屏秒杀{{ screenAttack.active.value ? ' · 开启' : '' }}</button>
           <button type="button" id="window-fit-toggle" :aria-pressed="windowFit"
@@ -39,7 +32,6 @@
         <div class="stage">
           <canvas id="canvas" ref="canvas" :class="{ fit: canvasFit }"
                   @pointerdown.self="$event.currentTarget.focus()" @contextmenu.prevent @wheel.prevent @click="shop.canvasClick" width="800" height="600" tabindex="0" aria-label="冒险岛游戏画面，使用方向键移动">此游戏需要支持 Canvas 和 WebAssembly 的浏览器。</canvas>
-          <canvas id="pet-layer" ref="petLayer" class="fit" width="800" height="600" aria-hidden="true"></canvas>
           <div id="notice" v-show="phase !== 'ready' || mapError">
             <p id="status" role="status">{{ mapError || status }}</p>
             <button v-if="phase === 'failed'" id="retry" type="button" @click="retry">{{ retryLabel }}</button>
